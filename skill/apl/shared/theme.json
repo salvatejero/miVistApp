@@ -19,7 +19,9 @@
     "colorOnAccent": "#1A1206",
     "colorRain": "#6CC4EA",
     "colorRainText": "#8FD3F2",
-    "colorRainBackground": "#17303D"
+    "colorRainBackground": "#17303D",
+    "colorError": "#F2766B",
+    "colorErrorBackground": "#331A18"
   },
   "strings": {
     "fontFamily": "Amazon Ember Display"
@@ -68,6 +70,8 @@
     "pillPaddingX": 28,
     "dayPanelWidth": 300,
     "hourlyCardHeight": 190,
+    "stoveButton": 104,
+    "stoveFanButton": 88,
     "textClock": 104,
     "textTemperature": 64,
     "textCountdown": 64,

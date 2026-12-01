@@ -39,6 +39,16 @@ const VARIANTS: Array<[name: string, screen: ScreenId, data: () => unknown]> = [
   ['casa', 'casa', () => fixture('house')],
   ['casa-vacio', 'casa', () => fixture('house-vacio')],
   ['casa-cargando', 'casa', loading('casa')],
+  ['chimenea', 'chimenea', () => fixture('stove')],
+  ['chimenea-alarma', 'chimenea', () => fixture('stove-alarma')],
+  // Peor caso: tres ventiladores (el máximo del contrato), alarma y pellet en reserva.
+  ['chimenea-tres-ventiladores', 'chimenea', () => {
+    const fans = [1, 2, 3].map((id) => ({ id, label: `Ventilador ${id}`, speed: id + 2, speedLabel: `${id + 2} de 5`, minSpeed: 1, maxSpeed: 5 }));
+    return { ...fixture('stove'), alarmLabel: 'Alarma A03', pelletLow: true, fans };
+  }],
+  ['chimenea-sin-ventiladores', 'chimenea', () => ({ ...fixture('stove'), fans: [] })],
+  ['chimenea-error', 'chimenea', () => fixture('stove-error')],
+  ['chimenea-cargando', 'chimenea', loading('chimenea')],
 ];
 
 rmSync(out, { recursive: true, force: true });

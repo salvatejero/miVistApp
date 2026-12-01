@@ -25,6 +25,11 @@ function flakyVps() {
     getHouse: () => guard(() => mock.getHouse()),
     toggleDevice: (id) => guard(() => mock.toggleDevice(id)),
     turnAllOff: () => guard(() => mock.turnAllOff()),
+    getStove: () => guard(() => mock.getStove()),
+    setStovePower: (on) => guard(() => mock.setStovePower(on)),
+    setStoveTarget: (c) => guard(() => mock.setStoveTarget(c)),
+    setStoveFan: (f, s) => guard(() => mock.setStoveFan(f, s)),
+    setStoveOffTimer: (m) => guard(() => mock.setStoveOffTimer(m)),
   };
   return { remote, state };
 }

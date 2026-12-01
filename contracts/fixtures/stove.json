@@ -1,0 +1,29 @@
+{
+  "status": "ok",
+  "on": true,
+  "stateLabel": "Encendida · potencia 3",
+  "roomTemperature": 19.5,
+  "targetTemperature": 21,
+  "minTarget": 14,
+  "maxTarget": 26,
+  "powerLevel": 3,
+  "pelletLow": false,
+  "fans": [
+    {
+      "id": 1,
+      "label": "Ventilador 1",
+      "speed": 3,
+      "speedLabel": "3 de 5",
+      "minSpeed": 1,
+      "maxSpeed": 5
+    },
+    {
+      "id": 2,
+      "label": "Ventilador 2",
+      "speed": 2,
+      "speedLabel": "2 de 5",
+      "minSpeed": 1,
+      "maxSpeed": 5
+    }
+  ]
+}

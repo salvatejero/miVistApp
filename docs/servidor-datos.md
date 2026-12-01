@@ -82,6 +82,16 @@ Esa dirección es la `VISTAPP_VPS_URL` de la skill (ver `docs/despliegue-skill.m
 
 En tu ordenador: `npm run build && scp build/vps/server.cjs <usuario>@<servidor>:mivistapp/`. En el servidor: `cd ~/mivistapp && docker compose restart`. Tras cambiar `vps.env`, `docker compose up -d --force-recreate` (un `restart` no relee el `env_file`).
 
+## Chimenea (Edilkamin)
+
+Para la pantalla Chimenea, el servicio habla con la nube de Edilkamin (la de su app The Mind). **La API no es oficial**: se ha deducido de la librería comunitaria `edilkamin` y puede cambiar sin aviso. Variables en `/etc/mivistapp/vps.env` (las tres primeras a la vez; sin ellas la pantalla dice "Chimenea sin configurar"):
+
+- `EDILKAMIN_USERNAME` y `EDILKAMIN_PASSWORD`: tu cuenta de la app.
+- `EDILKAMIN_MAC`: MAC de la estufa (12 dígitos hex, con o sin `:`); la ves en la app.
+- `EDILKAMIN_MIN_TARGET` / `EDILKAMIN_MAX_TARGET` (opcionales, 14 y 26): límites de los botones −/+; es un ajuste tuyo, no el rango real de la estufa.
+- `EDILKAMIN_FAN_MIN` / `EDILKAMIN_FAN_MAX` (opcionales, 1 y 5): límites de la velocidad de los ventiladores; no está comprobado si la estufa acepta 0 ni qué valor es Auto (se supone max+1).
+- `VISTAPP_REFRESH_STOVE_MINUTES` (opcional, 1).
+
 ## Cuidados del servidor
 
 - **Cortes de luz:** el contenedor arranca solo al volver la corriente (`restart: unless-stopped`). Mientras el servidor está apagado, la skill pinta lo último guardado con "Sin conexión".
@@ -111,6 +121,11 @@ Todas las rutas salvo `/healthz` exigen `Authorization: Bearer <VISTAPP_API_KEY>
 | `GET /v1/house` | Casa |
 | `POST /v1/house/toggle` `{"id": "…"}` | Enciende o apaga un dispositivo |
 | `POST /v1/house/all-off` | Apaga todo |
+| `GET /v1/stove` | Chimenea |
+| `POST /v1/stove/power` `{"on": true}` | Enciende o apaga la estufa |
+| `POST /v1/stove/fan` `{"fan": 1, "speed": 3}` | Fija la velocidad de un ventilador (1–3, limitada a `EDILKAMIN_FAN_MIN`–`EDILKAMIN_FAN_MAX`) |
+| `POST /v1/stove/target` `{"celsius": 21}` | Fija la temperatura objetivo (entero, limitado a `EDILKAMIN_MIN_TARGET`–`EDILKAMIN_MAX_TARGET`) |
+| `POST /v1/stove/timer` `{"minutes": 90}` | Programa el apagado (Easy Timer de la estufa) dentro de esos minutos, hasta 720; `0` lo quita |
 
 ## Seguridad
 

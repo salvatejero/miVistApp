@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mivistapp.local/contracts/stove.schema.json",
+  "title": "Pantalla Chimenea (datasource `stove`)",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/section"
+    }
+  ],
+  "properties": {
+    "status": true,
+    "message": true,
+    "notice": true,
+    "on": {
+      "type": "boolean"
+    },
+    "stateLabel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Encendida · potencia 3, Apagada, En StandBy…"
+    },
+    "roomTemperature": {
+      "type": "number",
+      "description": "Temperatura de la sala en °C (la mide el mando de la estufa)."
+    },
+    "targetTemperature": {
+      "type": "integer",
+      "description": "Temperatura objetivo en °C."
+    },
+    "minTarget": {
+      "type": "integer"
+    },
+    "maxTarget": {
+      "type": "integer"
+    },
+    "powerLevel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "pelletLow": {
+      "type": "boolean",
+      "description": "Pellet en reserva."
+    },
+    "alarmLabel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Alarma activa, p. ej. «Alarma A03». Sin alarma, no aparece."
+    },
+    "offTimerLabel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apagado programado, p. ej. «Se apaga en 1 h 30 min». Sin él, no aparece."
+    },
+    "fans": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Ventiladores de la estufa (fans_number). Puede ir vacío.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "speed",
+          "speedLabel",
+          "minSpeed",
+          "maxSpeed"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Ventilador 1"
+          },
+          "speed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "speedLabel": {
+            "type": "string",
+            "minLength": 1,
+            "description": "3 de 5"
+          },
+          "minSpeed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxSpeed": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "const": "ok"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "on",
+      "stateLabel",
+      "roomTemperature",
+      "targetTemperature",
+      "minTarget",
+      "maxTarget",
+      "powerLevel",
+      "pelletLow",
+      "fans"
+    ]
+  },
+  "unevaluatedProperties": false
+}

@@ -22,7 +22,7 @@ export const navigationHandler = (dataFor: DashboardDataFactory): RequestHandler
     const screen = requestedScreen(handlerInput);
     if (!screen) {
       return handlerInput.responseBuilder
-        .speak('Puedo mostrarte el inicio, el calendario, el tiempo o la casa.')
+        .speak('Puedo mostrarte el inicio, el calendario, el tiempo, la casa o la chimenea.')
         .reprompt('¿Qué pantalla quieres ver?')
         .getResponse();
     }
