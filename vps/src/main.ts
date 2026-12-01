@@ -22,4 +22,7 @@ const dashboard = new VpsDashboard(config, {
 const enabled = [config.home && 'tiempo', config.tomtomApiKey && 'tráfico', config.icloud && 'calendario', config.edilkamin && 'chimenea'].filter(Boolean);
 createApi(dashboard, config.apiKey).listen(config.port, config.host, () => {
   console.log(`Mi VistApp (VPS) escuchando en ${config.host}:${config.port} · fuentes: ${enabled.join(', ') || 'ninguna'}`);
+  // El primer login SRP de Cognito tarda más que el plazo de un bloque en una Raspberry: se hace al arrancar
+  // para que la primera vista de la chimenea ya tenga sesión y dato. getStove no lanza.
+  if (config.edilkamin) void dashboard.getStove();
 });
