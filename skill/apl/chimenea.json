@@ -473,12 +473,12 @@
                                   "accent": "${!stove.on}",
                                   "width": "100%"
                                 },
-                                "when": "${!confirming}",
+                                "display": "${confirming ? 'none' : 'normal'}",
                                 "width": "100%"
                               },
                               {
                                 "type": "Container",
-                                "when": "${confirming}",
+                                "display": "${confirming ? 'normal' : 'none'}",
                                 "direction": "row",
                                 "alignItems": "center",
                                 "height": "@stoveButton",
