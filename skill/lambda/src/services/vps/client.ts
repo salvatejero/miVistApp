@@ -67,4 +67,8 @@ export class VpsClient implements DashboardData {
   async setStoveFan(fan: number, speed: number): Promise<void> {
     await this.request('/v1/stove/fan', { method: 'POST', body: JSON.stringify({ fan, speed }) });
   }
+
+  async setStoveOffTimer(minutes: number): Promise<void> {
+    await this.request('/v1/stove/timer', { method: 'POST', body: JSON.stringify({ minutes }) });
+  }
 }

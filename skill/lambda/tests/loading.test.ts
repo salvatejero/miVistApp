@@ -29,6 +29,7 @@ function slow(ms: number, alert?: 'soon'): DashboardData {
     setStovePower: (on) => mock.setStovePower(on),
     setStoveTarget: (c) => mock.setStoveTarget(c),
     setStoveFan: (f, s) => mock.setStoveFan(f, s),
+    setStoveOffTimer: (m) => mock.setStoveOffTimer(m),
   };
 }
 

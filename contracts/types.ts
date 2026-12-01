@@ -139,6 +139,8 @@ export type StoveScreen = Section<{
   pelletLow: boolean;
   /** «Alarma A03»; sin alarma, ausente. */
   alarmLabel?: string;
+  /** «Se apaga en 1 h 30 min»; sin apagado programado, ausente. */
+  offTimerLabel?: string;
   /** Ventiladores de la estufa; puede ir vacío. */
   fans: StoveFan[];
 }>;
@@ -176,4 +178,6 @@ export interface DashboardData {
   setStoveTarget(celsius: number): Promise<void>;
   /** Velocidad entera; quien lo implementa la limita a [minSpeed, maxSpeed] y rechaza ventiladores que no existen. */
   setStoveFan(fanId: number, speed: number): Promise<void>;
+  /** Apaga la estufa dentro de `minutes`; 0 quita el apagado programado. Quien lo implementa lo limita a [0, 720]. */
+  setStoveOffTimer(minutes: number): Promise<void>;
 }

@@ -39,6 +39,8 @@ export interface MockStoveState {
   target?: number;
   /** Velocidad de cada ventilador por id (como texto: los atributos de sesión son JSON). */
   fans?: Record<string, number>;
+  /** Minutos del apagado programado; 0 o ausente = sin programar. */
+  offTimer?: number;
 }
 
 export interface MockOptions {
@@ -123,6 +125,7 @@ export class MockDashboardData implements DashboardData {
       on,
       stateLabel: on ? `Encendida · potencia ${stove.powerLevel}` : 'Apagada',
       targetTemperature: this.stoveState.target ?? stove.targetTemperature,
+      ...(on && this.stoveState.offTimer ? { offTimerLabel: `Se apaga en ${this.stoveState.offTimer} min` } : {}),
       fans: stove.fans.map((fan) => {
         const speed = this.stoveState.fans?.[fan.id] ?? fan.speed;
         return { ...fan, speed, speedLabel: `${speed} de ${fan.maxSpeed}` };
@@ -145,6 +148,11 @@ export class MockDashboardData implements DashboardData {
     const fan = stove.status === 'ok' ? stove.fans.find((f) => f.id === fanId) : undefined;
     if (!fan) throw new Error(`Ventilador desconocido: ${fanId}`);
     this.stoveState.fans = { ...this.stoveState.fans, [fanId]: Math.min(fan.maxSpeed, Math.max(fan.minSpeed, Math.round(speed))) };
+  }
+
+  setStoveOffTimer(minutes: number): Promise<void> {
+    this.stoveState.offTimer = Math.min(720, Math.max(0, Math.round(minutes)));
+    return Promise.resolve();
   }
 
   private devices(): Device[] {

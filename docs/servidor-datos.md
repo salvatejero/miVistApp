@@ -125,6 +125,7 @@ Todas las rutas salvo `/healthz` exigen `Authorization: Bearer <VISTAPP_API_KEY>
 | `POST /v1/stove/power` `{"on": true}` | Enciende o apaga la estufa |
 | `POST /v1/stove/fan` `{"fan": 1, "speed": 3}` | Fija la velocidad de un ventilador (1–3, limitada a `EDILKAMIN_FAN_MIN`–`EDILKAMIN_FAN_MAX`) |
 | `POST /v1/stove/target` `{"celsius": 21}` | Fija la temperatura objetivo (entero, limitado a `EDILKAMIN_MIN_TARGET`–`EDILKAMIN_MAX_TARGET`) |
+| `POST /v1/stove/timer` `{"minutes": 90}` | Programa el apagado (Easy Timer de la estufa) dentro de esos minutos, hasta 720; `0` lo quita |
 
 ## Seguridad
 

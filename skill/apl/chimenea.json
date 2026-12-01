@@ -171,6 +171,120 @@
                             ]
                           },
                           {
+                            "type": "Container",
+                            "when": "${stove.on}",
+                            "id": "temporizador",
+                            "spacing": "@gapMedium",
+                            "bind": [
+                              {
+                                "name": "minutes",
+                                "value": 0
+                              }
+                            ],
+                            "items": [
+                              {
+                                "type": "Container",
+                                "when": "${stove.offTimerLabel}",
+                                "direction": "row",
+                                "alignItems": "center",
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "style": "texto",
+                                    "text": "${stove.offTimerLabel}",
+                                    "width": 0,
+                                    "grow": 1,
+                                    "fontSize": "@textCity",
+                                    "fontWeight": "800",
+                                    "maxLines": 2,
+                                    "color": "@colorAccent"
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Quitar el apagado programado",
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "stove.timer",
+                                          0,
+                                          "chimenea"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "Quitar",
+                                      "accent": false
+                                    },
+                                    "spacing": "@gapMedium"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "Container",
+                                "when": "${!stove.offTimerLabel}",
+                                "direction": "row",
+                                "alignItems": "center",
+                                "items": [
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Sumar 30 minutos al apagado",
+                                    "onPress": [
+                                      {
+                                        "type": "SetValue",
+                                        "componentId": "temporizador",
+                                        "property": "minutes",
+                                        "value": "${minutes >= 720 ? 30 : minutes + 30}"
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "+",
+                                      "accent": false
+                                    }
+                                  },
+                                  {
+                                    "type": "Text",
+                                    "style": "texto",
+                                    "text": "${minutes ? 'Apagar en ' + (Math.floor(minutes / 60) ? Math.floor(minutes / 60) + ' h' : '') + (Math.floor(minutes / 60) && minutes % 60 ? ' ' : '') + (minutes % 60 ? minutes % 60 + ' min' : '') : 'Programar apagado'}",
+                                    "width": 0,
+                                    "grow": 1,
+                                    "fontSize": "@textCity",
+                                    "fontWeight": "800",
+                                    "maxLines": 2,
+                                    "spacing": "@gapMedium"
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Enviar el apagado a la chimenea",
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "stove.timer",
+                                          "${minutes}",
+                                          "chimenea"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "Enviar",
+                                      "accent": true
+                                    },
+                                    "spacing": "@gapMedium",
+                                    "disabled": "${minutes == 0}",
+                                    "opacity": "${minutes == 0 ? 0.35 : 1}"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
                             "type": "Frame",
                             "when": "${stove.alarmLabel}",
                             "spacing": "@gapMedium",

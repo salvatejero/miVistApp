@@ -22,12 +22,16 @@ import type { CalendarEvent } from './services/calendar/ical';
 import type { HouseSource } from './services/home/mock-house';
 import type { UpcomingEvent } from './services/traffic/departure-alert';
 import { departureAlert, isPhysicalLocation, leaveTime } from './services/traffic/departure-alert';
-import { alarmLabel } from './services/stove/edilkamin';
+import { alarmLabel, offTimerLabel } from './services/stove/edilkamin';
+
 import type { Edilkamin, StoveStatus } from './services/stove/edilkamin';
 import type { Route, TomTom } from './services/traffic/tomtom';
 import { trafficLabel } from './services/traffic/tomtom';
 import type { Forecast, OpenMeteo } from './services/weather/open-meteo';
 import { hoursFrom, rainOutlook, weekFrom } from './services/weather/open-meteo';
+
+/** Tope del apagado programado, en minutos (12 h). */
+const MAX_OFF_TIMER = 720;
 
 export interface Sources {
   weather?: OpenMeteo;
@@ -203,6 +207,7 @@ export class VpsDashboard implements DashboardData {
         powerLevel: s.powerLevel,
         pelletLow: s.pelletLow,
         ...(s.alarm ? { alarmLabel: alarmLabel(s.alarm) } : {}),
+        ...(s.on && s.offTimer ? { offTimerLabel: offTimerLabel(s.offTimer) } : {}),
         fans: s.fans.map((speed, i) => ({
           id: i + 1,
           label: `Ventilador ${i + 1}`,
@@ -236,6 +241,11 @@ export class VpsDashboard implements DashboardData {
     const { value } = await this.stoves.get('stove', () => stove.status());
     if (!Number.isInteger(fanId) || fanId < 1 || fanId > value.fans.length) throw new Error('Ventilador inexistente');
     await stove.setFan(fanId, Math.min(max, Math.max(min, Math.round(speed))));
+    this.stoves.invalidate('stove');
+  }
+
+  async setStoveOffTimer(minutes: number): Promise<void> {
+    await this.requireStove().setOffTimer(Math.min(MAX_OFF_TIMER, Math.max(0, Math.round(minutes))));
     this.stoves.invalidate('stove');
   }
 

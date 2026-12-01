@@ -177,4 +177,8 @@ export class CachedDashboardData implements DashboardData {
   setStoveFan(fanId: number, speed: number): Promise<void> {
     return this.remote.setStoveFan(fanId, speed);
   }
+
+  setStoveOffTimer(minutes: number): Promise<void> {
+    return this.remote.setStoveOffTimer(minutes);
+  }
 }

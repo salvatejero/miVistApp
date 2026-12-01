@@ -21,6 +21,7 @@ function spied() {
     setStovePower: vi.fn((on: boolean) => mock.setStovePower(on)),
     setStoveTarget: vi.fn((c: number) => mock.setStoveTarget(c)),
     setStoveFan: vi.fn((f: number, sp: number) => mock.setStoveFan(f, sp)),
+    setStoveOffTimer: vi.fn((m: number) => mock.setStoveOffTimer(m)),
   });
   return { data, skill: buildSkill(() => data) };
 }
@@ -33,6 +34,8 @@ describe('chimenea: handler', () => {
     [['stove.power', false, 'chimenea'], 'setStovePower', [false]],
     [['stove.target', 22, 'chimenea'], 'setStoveTarget', [22]],
     [['stove.fan', 2, 4, 'chimenea'], 'setStoveFan', [2, 4]],
+    [['stove.timer', 90, 'chimenea'], 'setStoveOffTimer', [90]],
+    [['stove.timer', 0, 'chimenea'], 'setStoveOffTimer', [0]],
   ] as const)('%j llama a %s(%j) y repinta Chimenea', async (event, method, args) => {
     const { data, skill } = spied();
     const envelope = await tap(skill, [...event]);
@@ -49,12 +52,15 @@ describe('chimenea: handler', () => {
     [['stove.fan', '1', 3, 'chimenea']],
     [['stove.fan', 1, 2.5, 'chimenea']],
     [['stove.fan', 1]],
+    [['stove.timer', '30', 'chimenea']],
+    [['stove.timer', 1.5, 'chimenea']],
   ])('ignora argumentos inválidos %j', async (event) => {
     const { data, skill } = spied();
     const envelope = await tap(skill, event);
     expect(data.setStovePower).not.toHaveBeenCalled();
     expect(data.setStoveTarget).not.toHaveBeenCalled();
     expect(data.setStoveFan).not.toHaveBeenCalled();
+    expect(data.setStoveOffTimer).not.toHaveBeenCalled();
     expect(envelope.response.outputSpeech).toBeUndefined();
   });
 
@@ -148,11 +154,13 @@ describe('chimenea: fuentes de datos', () => {
     await client.setStovePower(true);
     await client.setStoveTarget(21);
     await client.setStoveFan(2, 4);
+    await client.setStoveOffTimer(60);
     expect(calls.map(([url, init]) => [url, init?.method, init?.body])).toEqual([
       ['https://vps.example.com/v1/stove', undefined, undefined],
       ['https://vps.example.com/v1/stove/power', 'POST', '{"on":true}'],
       ['https://vps.example.com/v1/stove/target', 'POST', '{"celsius":21}'],
       ['https://vps.example.com/v1/stove/fan', 'POST', '{"fan":2,"speed":4}'],
+      ['https://vps.example.com/v1/stove/timer', 'POST', '{"minutes":60}'],
     ]);
   });
 

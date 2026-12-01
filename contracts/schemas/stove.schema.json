@@ -48,6 +48,11 @@
       "minLength": 1,
       "description": "Alarma activa, p. ej. «Alarma A03». Sin alarma, no aparece."
     },
+    "offTimerLabel": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Apagado programado, p. ej. «Se apaga en 1 h 30 min». Sin él, no aparece."
+    },
     "fans": {
       "type": "array",
       "maxItems": 3,

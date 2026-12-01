@@ -21,11 +21,11 @@ async function actAndRespond(handlerInput: HandlerInput, data: DashboardData, ac
 
 /**
  * Botones de Chimenea: `stove.power` con true/false, `stove.target` con los °C enteros y
- * `stove.fan` con el id del ventilador y su velocidad.
+ * `stove.fan` con el id del ventilador y su velocidad, y `stove.timer` con los minutos del apagado (0 lo quita).
  * Encender ya viene confirmado desde la pantalla. Argumentos inválidos: solo se repinta.
  */
 export const stoveHandler = (dataFor: DashboardDataFactory): RequestHandler => ({
-  canHandle: (handlerInput) => ['stove.power', 'stove.target', 'stove.fan'].some((name) => isUserEvent(handlerInput, name)),
+  canHandle: (handlerInput) => ['stove.power', 'stove.target', 'stove.fan', 'stove.timer'].some((name) => isUserEvent(handlerInput, name)),
   handle: (handlerInput) => {
     const [name, value, speed] = userEventArguments(handlerInput) ?? [];
     const data = dataFor(handlerInput);
@@ -36,7 +36,9 @@ export const stoveHandler = (dataFor: DashboardDataFactory): RequestHandler => (
           ? () => data.setStoveTarget(value as number)
           : name === 'stove.fan' && Number.isInteger(value) && Number.isInteger(speed)
             ? () => data.setStoveFan(value as number, speed as number)
-            : null;
+            : name === 'stove.timer' && Number.isInteger(value)
+              ? () => data.setStoveOffTimer(value as number)
+              : null;
     return actAndRespond(handlerInput, data, action);
   },
 });

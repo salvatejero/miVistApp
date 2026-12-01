@@ -67,6 +67,7 @@ describe('Edilkamin', () => {
       pelletLow: false,
       alarm: 3,
       fans: [3, 6],
+      offTimer: 0,
     });
     expect(fetchFn.calls[0]).toMatchObject({ method: 'GET', url: `https://the-mind-api.edilkamin.com/device/${MAC}/info`, auth: 'Bearer id-viejo' });
   });
@@ -89,10 +90,12 @@ describe('Edilkamin', () => {
     await stove.setPower(false);
     await stove.setTarget(22);
     await stove.setFan(2, 4);
+    await stove.setOffTimer(90);
     expect(fetchFn.calls[0]).toMatchObject({ method: 'PUT', url: 'https://the-mind-api.edilkamin.com/mqtt/command', auth: 'Bearer id-viejo' });
     expect(JSON.parse(fetchFn.calls[0]!.body!)).toEqual({ mac_address: MAC, name: 'power', value: 0 });
     expect(JSON.parse(fetchFn.calls[1]!.body!)).toEqual({ mac_address: MAC, name: 'enviroment_1_temperature', value: 22 });
     expect(JSON.parse(fetchFn.calls[2]!.body!)).toEqual({ mac_address: MAC, name: 'fan_2_speed', value: 4 });
+    expect(JSON.parse(fetchFn.calls[3]!.body!)).toEqual({ mac_address: MAC, name: 'easytimer', value: 90 });
   });
 
   it('renueva la sesión y reintenta una vez tras un 401', async () => {
@@ -169,6 +172,29 @@ describe('Chimenea en el dashboard', () => {
     await expect(data.setStoveFan(3, 2)).rejects.toThrow('inexistente');
   });
 
+  it('muestra el apagado programado solo si está activo y la estufa encendida, y lo limita', async () => {
+    const timer = (active: boolean, time: number, on = true) =>
+      withInfo((i) => {
+        i.status.commands.power = on;
+        Object.assign(i.status.flags, { is_easytimer_active: active });
+        Object.assign(i.status, { easytimer: { time } });
+      });
+    const screen = async (info: unknown) => dashboard(new Edilkamin(scripted({ body: info }), auth(), MAC)).getStove();
+    const active = await screen(timer(true, 90));
+    expect(active).toMatchObject({ offTimerLabel: 'Se apaga en 1 h 30 min' });
+    expect(contractErrors('stove', active)).toEqual([]);
+    expect(await screen(timer(true, 30))).toMatchObject({ offTimerLabel: 'Se apaga en 30 min' });
+    expect(await screen(timer(true, 120))).toMatchObject({ offTimerLabel: 'Se apaga en 2 h' });
+    expect(await screen(timer(false, 90))).not.toHaveProperty('offTimerLabel');
+    expect(await screen(timer(true, 90, false))).not.toHaveProperty('offTimerLabel');
+    const fetchFn = scripted({ body: INFO });
+    const data = dashboard(new Edilkamin(fetchFn, auth(), MAC));
+    await data.setStoveOffTimer(1000);
+    await data.setStoveOffTimer(-5);
+    await data.setStoveOffTimer(30);
+    expect(fetchFn.calls.map((c) => JSON.parse(c.body!).value)).toEqual([720, 0, 30]);
+  });
+
   it('sin fuente, las órdenes fallan', async () => {
     await expect(dashboard(undefined).setStovePower(true)).rejects.toThrow();
     await expect(dashboard(undefined).setStoveTarget(20)).rejects.toThrow();
@@ -178,7 +204,7 @@ describe('Chimenea en el dashboard', () => {
 describe('rutas de la chimenea', () => {
   const KEY = 'k'.repeat(40);
   it('sirve, ordena y valida', async () => {
-    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined) };
+    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined), setStoveOffTimer: vi.fn(async () => undefined) };
     const server = createApi(data as never, KEY);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -196,6 +222,11 @@ describe('rutas de la chimenea', () => {
     expect(data.setStoveFan).toHaveBeenCalledWith(2, 4);
     for (const body of [{ fan: 0, speed: 1 }, { fan: 4, speed: 1 }, { fan: 1.5, speed: 1 }, { fan: 1, speed: 1.5 }, { fan: '1', speed: 1 }, { fan: 1 }]) {
       expect((await call('/v1/stove/fan', 'POST', body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await call('/v1/stove/timer', 'POST', { minutes: 90 })).status).toBe(200);
+    expect(data.setStoveOffTimer).toHaveBeenCalledWith(90);
+    for (const body of [{ minutes: -30 }, { minutes: 1.5 }, { minutes: '30' }, {}]) {
+      expect((await call('/v1/stove/timer', 'POST', body)).status, JSON.stringify(body)).toBe(400);
     }
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });

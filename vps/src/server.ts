@@ -35,6 +35,7 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
  *   GET  /v1/home · /v1/calendar?offset=N[&day=D] · /v1/weather · /v1/house
  *   POST /v1/house/toggle {"id": "..."} · /v1/house/all-off
  *   GET  /v1/stove · POST /v1/stove/power {"on": boolean} · /v1/stove/target {"celsius": integer} · /v1/stove/fan {"fan": 1-3, "speed": integer}
+ *        /v1/stove/timer {"minutes": integer, 0 lo quita}
  */
 export function createApi(dashboard: DashboardData, apiKey: string) {
   return createServer(async (request, response) => {
@@ -85,6 +86,12 @@ export function createApi(dashboard: DashboardData, apiKey: string) {
           if (typeof fan !== 'number' || !Number.isInteger(fan) || fan < 1 || fan > 3) return send(response, 400, { error: 'fan' });
           if (typeof speed !== 'number' || !Number.isInteger(speed)) return send(response, 400, { error: 'speed' });
           await dashboard.setStoveFan(fan, speed);
+          return send(response, 200, { ok: true });
+        }
+        case 'POST /v1/stove/timer': {
+          const { minutes } = await readJson(request);
+          if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 0) return send(response, 400, { error: 'minutes' });
+          await dashboard.setStoveOffTimer(minutes);
           return send(response, 200, { ok: true });
         }
         default:

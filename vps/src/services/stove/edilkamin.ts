@@ -19,6 +19,8 @@ export interface StoveStatus {
   alarm: number;
   /** Velocidad de cada ventilador; el índice 0 es el ventilador 1. */
   fans: number[];
+  /** Minutos que faltan para el apagado programado (Easy Timer); 0 = sin programar. */
+  offTimer: number;
 }
 
 /** Da el id_token de la sesión. Con `renew`, descarta el que tenga y consigue uno nuevo. */
@@ -94,6 +96,7 @@ export class Edilkamin {
       pelletLow: info.status?.flags?.is_pellet_in_reserve === true,
       alarm: info.status?.state?.alarm_type ?? 0,
       fans: Array.from({ length: Math.min(MAX_FANS, Math.max(0, info.nvm?.installer_parameters?.fans_number ?? 0)) }, (_, i) => info.status?.fans?.[`fan_${i + 1}_speed`] ?? 0),
+      offTimer: info.status?.flags?.is_easytimer_active === true ? Math.max(0, info.status?.easytimer?.time ?? 0) : 0,
     };
   }
 
@@ -109,6 +112,11 @@ export class Edilkamin {
   /** `id` de 1 a 3 y `speed` ya validados. */
   async setFan(id: number, speed: number): Promise<void> {
     await this.command(`fan_${id}_speed`, speed);
+  }
+
+  /** Easy Timer de la estufa: se apaga sola a los `minutes`; 0 lo quita. `minutes` ya validado. */
+  async setOffTimer(minutes: number): Promise<void> {
+    await this.command('easytimer', minutes);
   }
 
   private async command(name: string, value: number): Promise<void> {
@@ -144,7 +152,8 @@ interface Info {
     commands?: { power?: boolean };
     temperatures?: { enviroment?: number };
     state?: { actual_power?: number; alarm_type?: number };
-    flags?: { is_pellet_in_reserve?: boolean };
+    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean };
+    easytimer?: { time?: number };
     fans?: Record<string, number | undefined>;
   };
   nvm?: {
@@ -152,4 +161,11 @@ interface Info {
 }
 
 /** «Alarma A03». */
+/** «Se apaga en 1 h 30 min». */
+export const offTimerLabel = (minutes: number): string => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `Se apaga en ${[h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ')}`;
+};
+
 export const alarmLabel = (code: number): string => `Alarma A${String(code).padStart(2, '0')}`;

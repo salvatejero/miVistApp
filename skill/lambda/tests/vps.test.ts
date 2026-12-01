@@ -29,6 +29,7 @@ function flakyVps() {
     setStovePower: (on) => guard(() => mock.setStovePower(on)),
     setStoveTarget: (c) => guard(() => mock.setStoveTarget(c)),
     setStoveFan: (f, s) => guard(() => mock.setStoveFan(f, s)),
+    setStoveOffTimer: (m) => guard(() => mock.setStoveOffTimer(m)),
   };
   return { remote, state };
 }
