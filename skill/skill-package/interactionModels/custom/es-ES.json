@@ -24,6 +24,17 @@
             "cambia a {pantalla}",
             "{pantalla}"
           ]
+        },
+        {
+          "name": "StoveTargetIntent",
+          "slots": [{ "name": "temperatura", "type": "AMAZON.NUMBER" }],
+          "samples": [
+            "pon la chimenea a {temperatura} grados",
+            "pon la estufa a {temperatura} grados",
+            "sube la chimenea a {temperatura} grados",
+            "baja la chimenea a {temperatura} grados",
+            "chimenea a {temperatura} grados"
+          ]
         }
       ],
       "types": [
@@ -33,7 +44,8 @@
             { "id": "inicio", "name": { "value": "inicio", "synonyms": ["el inicio", "la pantalla principal", "el panel", "el principal", "la portada"] } },
             { "id": "calendario", "name": { "value": "calendario", "synonyms": ["el calendario", "mi calendario", "la agenda", "mi agenda", "el mes"] } },
             { "id": "tiempo", "name": { "value": "tiempo", "synonyms": ["el tiempo", "la previsión", "el clima", "el pronóstico", "la lluvia"] } },
-            { "id": "casa", "name": { "value": "casa", "synonyms": ["la casa", "mi casa", "los dispositivos", "las luces", "la domótica"] } }
+            { "id": "casa", "name": { "value": "casa", "synonyms": ["la casa", "mi casa", "los dispositivos", "las luces", "la domótica"] } },
+            { "id": "chimenea", "name": { "value": "chimenea", "synonyms": ["la chimenea", "la estufa", "el fuego"] } }
           ]
         }
       ]

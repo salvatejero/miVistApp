@@ -6,6 +6,7 @@ import type {
   DepartureAlert,
   HomeScreen,
   HouseScreen,
+  StoveScreen,
   WeatherScreen,
 } from '../../contracts/types';
 import { houseSummary, longDateLabel } from '../../lib/labels';
@@ -21,16 +22,23 @@ import type { CalendarEvent } from './services/calendar/ical';
 import type { HouseSource } from './services/home/mock-house';
 import type { UpcomingEvent } from './services/traffic/departure-alert';
 import { departureAlert, isPhysicalLocation, leaveTime } from './services/traffic/departure-alert';
+import { alarmLabel, offTimerLabel } from './services/stove/edilkamin';
+
+import type { Edilkamin, StoveStatus } from './services/stove/edilkamin';
 import type { Route, TomTom } from './services/traffic/tomtom';
 import { trafficLabel } from './services/traffic/tomtom';
 import type { Forecast, OpenMeteo } from './services/weather/open-meteo';
 import { hoursFrom, rainOutlook, weekFrom } from './services/weather/open-meteo';
+
+/** Tope del apagado programado, en minutos (12 h). */
+const MAX_OFF_TIMER = 720;
 
 export interface Sources {
   weather?: OpenMeteo;
   tomtom?: TomTom;
   calendar?: CalendarSource;
   house: HouseSource;
+  stove?: Edilkamin;
   now?: () => Date;
 }
 
@@ -81,6 +89,7 @@ export class VpsDashboard implements DashboardData {
   private readonly forecasts: LastGood<Forecast>;
   private readonly routes: LastGood<Route>;
   private readonly events: LastGood<CalendarEvent[]>;
+  private readonly stoves: LastGood<StoveStatus>;
   private readonly places = new Map<string, { lat: number; lon: number } | null>();
 
   constructor(
@@ -93,6 +102,7 @@ export class VpsDashboard implements DashboardData {
     this.forecasts = new LastGood(config.refresh.weather * 60_000, clock);
     this.routes = new LastGood(config.refresh.traffic * 60_000, clock);
     this.events = new LastGood(config.refresh.calendar * 60_000, clock);
+    this.stoves = new LastGood(config.refresh.stove * 60_000, clock);
   }
 
   private notice(fetched: Fetched<unknown>): { notice?: string } {
@@ -178,6 +188,70 @@ export class VpsDashboard implements DashboardData {
 
   turnAllOff(): Promise<void> {
     return this.sources.house.allOff();
+  }
+
+  async getStove(): Promise<StoveScreen> {
+    const stove = this.sources.stove;
+    if (!stove) return { status: 'empty', message: 'Chimenea sin configurar' };
+    try {
+      const fetched = await deadline(this.stoves.get('stove', () => stove.status()), this.budgetMs);
+      const s = fetched.value;
+      return {
+        status: 'ok',
+        on: s.on,
+        stateLabel: !s.on ? 'Apagada' : s.standby ? 'En StandBy' : `Encendida · potencia ${s.powerLevel}`,
+        roomTemperature: s.roomTemperature,
+        targetTemperature: s.targetTemperature,
+        minTarget: this.config.stoveTarget.min,
+        maxTarget: this.config.stoveTarget.max,
+        powerLevel: s.powerLevel,
+        pelletLow: s.pelletLow,
+        ...(s.alarm ? { alarmLabel: alarmLabel(s.alarm) } : {}),
+        ...(s.on && s.offTimer ? { offTimerLabel: offTimerLabel(s.offTimer) } : {}),
+        fans: s.fans.map((speed, i) => ({
+          id: i + 1,
+          label: `Ventilador ${i + 1}`,
+          speed,
+          speedLabel: speed === this.config.stoveFan.max + 1 ? 'Auto' : speed > this.config.stoveFan.max || speed < this.config.stoveFan.min ? String(speed) : `${speed} de ${this.config.stoveFan.max}`,
+          minSpeed: this.config.stoveFan.min,
+          maxSpeed: this.config.stoveFan.max,
+        })),
+        ...this.notice(fetched),
+      };
+    } catch (error) {
+      logFailure('chimenea', error);
+      return { status: 'error', message: 'No se pudo conectar con la chimenea' };
+    }
+  }
+
+  async setStovePower(on: boolean): Promise<void> {
+    await this.requireStove().setPower(on);
+    this.stoves.invalidate('stove');
+  }
+
+  async setStoveTarget(celsius: number): Promise<void> {
+    const { min, max } = this.config.stoveTarget;
+    await this.requireStove().setTarget(Math.min(max, Math.max(min, Math.round(celsius))));
+    this.stoves.invalidate('stove');
+  }
+
+  async setStoveFan(fanId: number, speed: number): Promise<void> {
+    const stove = this.requireStove();
+    const { min, max } = this.config.stoveFan;
+    const { value } = await this.stoves.get('stove', () => stove.status());
+    if (!Number.isInteger(fanId) || fanId < 1 || fanId > value.fans.length) throw new Error('Ventilador inexistente');
+    await stove.setFan(fanId, Math.min(max, Math.max(min, Math.round(speed))));
+    this.stoves.invalidate('stove');
+  }
+
+  async setStoveOffTimer(minutes: number): Promise<void> {
+    await this.requireStove().setOffTimer(Math.min(MAX_OFF_TIMER, Math.max(0, Math.round(minutes))));
+    this.stoves.invalidate('stove');
+  }
+
+  private requireStove(): Edilkamin {
+    if (!this.sources.stove) throw new Error('Chimenea sin configurar');
+    return this.sources.stove;
   }
 
   private async houseDevices(): Promise<Extract<HomeScreen['house'], { status: 'ok' }> | { status: 'error'; message: string }> {

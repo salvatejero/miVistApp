@@ -1,5 +1,5 @@
 import { nodeFetch } from './node-fetch';
-import type { CalendarScreen, DashboardData, HomeScreen, HouseScreen, WeatherScreen } from '../../contracts';
+import type { CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveScreen, WeatherScreen } from '../../contracts';
 
 export class VpsError extends Error {
   override name = 'VpsError';
@@ -50,5 +50,25 @@ export class VpsClient implements DashboardData {
 
   async turnAllOff(): Promise<void> {
     await this.request('/v1/house/all-off', { method: 'POST' });
+  }
+
+  getStove(): Promise<StoveScreen> {
+    return this.request('/v1/stove') as Promise<StoveScreen>;
+  }
+
+  async setStovePower(on: boolean): Promise<void> {
+    await this.request('/v1/stove/power', { method: 'POST', body: JSON.stringify({ on }) });
+  }
+
+  async setStoveTarget(celsius: number): Promise<void> {
+    await this.request('/v1/stove/target', { method: 'POST', body: JSON.stringify({ celsius }) });
+  }
+
+  async setStoveFan(fan: number, speed: number): Promise<void> {
+    await this.request('/v1/stove/fan', { method: 'POST', body: JSON.stringify({ fan, speed }) });
+  }
+
+  async setStoveOffTimer(minutes: number): Promise<void> {
+    await this.request('/v1/stove/timer', { method: 'POST', body: JSON.stringify({ minutes }) });
   }
 }

@@ -20,6 +20,11 @@ export interface Config {
   routeLabel: string;
   tomtomApiKey?: string;
   icloud?: { username: string; appPassword: string; calendars: string[] };
+  edilkamin?: { username: string; password: string; mac: string };
+  /** Límites del objetivo de la estufa (°C). ponytail: ajuste nuestro, no se ha comprobado el rango real de la estufa. */
+  stoveTarget: { min: number; max: number };
+  /** Límites de la velocidad de los ventiladores. ponytail: no está comprobado si la estufa acepta 0 (apagado) ni qué valor es Auto (la librería sugiere 6, sin verificar). */
+  stoveFan: { min: number; max: number };
   departure: {
     bufferMinutes: number;
     /** Minutos para salir a partir de los que aparece el aviso. */
@@ -28,7 +33,7 @@ export interface Config {
     soonMinutes: number;
   };
   /** Cada cuánto se vuelve a pedir cada fuente, en minutos. */
-  refresh: { weather: number; traffic: number; calendar: number };
+  refresh: { weather: number; traffic: number; calendar: number; stove: number };
 }
 
 export class ConfigError extends Error {
@@ -78,6 +83,23 @@ export function loadConfig(env: Env = process.env): Config {
   const username = text(env, 'ICLOUD_USERNAME');
   const appPassword = text(env, 'ICLOUD_APP_PASSWORD');
 
+  const stoveUser = text(env, 'EDILKAMIN_USERNAME');
+  const stovePassword = text(env, 'EDILKAMIN_PASSWORD');
+  const stoveMac = text(env, 'EDILKAMIN_MAC');
+  let edilkamin: Config['edilkamin'];
+  if (stoveUser && stovePassword && stoveMac) {
+    const mac = stoveMac.replace(/[:-]/g, '').toLowerCase();
+    if (!/^[0-9a-f]{12}$/.test(mac)) throw new ConfigError('EDILKAMIN_MAC debe ser una MAC de 12 dígitos hexadecimales');
+    edilkamin = { username: stoveUser, password: stovePassword, mac };
+  }
+  const stoveTarget = { min: number(env, 'EDILKAMIN_MIN_TARGET', 14), max: number(env, 'EDILKAMIN_MAX_TARGET', 26) };
+  if (!(stoveTarget.min < stoveTarget.max)) throw new ConfigError('EDILKAMIN_MIN_TARGET debe ser menor que EDILKAMIN_MAX_TARGET');
+
+  const stoveFan = { min: number(env, 'EDILKAMIN_FAN_MIN', 1), max: number(env, 'EDILKAMIN_FAN_MAX', 5) };
+  if (!(Number.isInteger(stoveFan.min) && Number.isInteger(stoveFan.max) && stoveFan.min < stoveFan.max)) {
+    throw new ConfigError('EDILKAMIN_FAN_MIN y EDILKAMIN_FAN_MAX deben ser enteros con MIN < MAX');
+  }
+
   const departure = {
     bufferMinutes: number(env, 'VISTAPP_BUFFER_MINUTES', 10),
     appearMinutes: number(env, 'VISTAPP_ALERT_APPEAR_MINUTES', 30),
@@ -109,11 +131,15 @@ export function loadConfig(env: Env = process.env): Config {
               .filter(Boolean),
           }
         : undefined,
+    edilkamin,
+    stoveTarget,
+    stoveFan,
     departure,
     refresh: {
       weather: number(env, 'VISTAPP_REFRESH_WEATHER_MINUTES', 15),
       traffic: number(env, 'VISTAPP_REFRESH_TRAFFIC_MINUTES', 5),
       calendar: number(env, 'VISTAPP_REFRESH_CALENDAR_MINUTES', 5),
+      stove: number(env, 'VISTAPP_REFRESH_STOVE_MINUTES', 1),
     },
   };
 }

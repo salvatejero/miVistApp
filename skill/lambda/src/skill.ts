@@ -15,10 +15,11 @@ import { houseHandler } from './handlers/house';
 import { launchHandler } from './handlers/launch';
 import { navigationHandler } from './handlers/navigation';
 import { refreshHandler } from './handlers/refresh';
+import { stoveHandler, stoveTargetIntentHandler } from './handlers/stove';
 import { isUserEvent, sessionAttributes } from './handlers/util';
 import { config } from './config';
 import type { DashboardDataFactory } from './services/dashboard';
-import type { MockHouseState } from './services/mock';
+import type { MockHouseState, MockStoveState } from './services/mock';
 import { MockDashboardData } from './services/mock';
 import type { CacheStore } from './services/vps/cache-store';
 import { DynamoCacheStore, MemoryCacheStore } from './services/vps/cache-store';
@@ -31,9 +32,11 @@ const MOCK_ALERTS: readonly string[] = ['appear', 'soon', 'leave_now'];
 export const mockDataFactory: DashboardDataFactory = (handlerInput) => {
   const attributes = sessionAttributes(handlerInput);
   attributes.mockHouse ??= {};
+  attributes.mockStove ??= {};
   const alert = process.env.VISTAPP_MOCK_ALERT;
   return new MockDashboardData({
     houseState: attributes.mockHouse as MockHouseState,
+    stoveState: attributes.mockStove as MockStoveState,
     alert: alert && MOCK_ALERTS.includes(alert) ? (alert as DepartureAlertState) : undefined,
   });
 };
@@ -57,6 +60,8 @@ export function buildSkill(dataFor: DashboardDataFactory = defaultFactory()): Sk
       calendarMonthHandler(dataFor),
       calendarDayHandler(dataFor),
       houseHandler(dataFor),
+      stoveHandler(dataFor),
+      stoveTargetIntentHandler(dataFor),
       helpHandler,
       stopHandler,
       fallbackHandler,

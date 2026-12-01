@@ -174,6 +174,11 @@ describe('errores', () => {
       getHouse: fail,
       toggleDevice: fail,
       turnAllOff: fail,
+      getStove: fail,
+      setStovePower: fail,
+      setStoveTarget: fail,
+      setStoveFan: fail,
+      setStoveOffTimer: fail,
     }));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const envelope = await failing.invoke(requestEnvelope('LaunchRequest'));

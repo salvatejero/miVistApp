@@ -46,6 +46,14 @@
               "icon": "iconTiempo",
               "current": "${current}",
               "spacing": "@menuGap"
+            },
+            {
+              "type": "BotonMenu",
+              "screen": "chimenea",
+              "label": "Chimenea",
+              "icon": "iconChimenea",
+              "current": "${current}",
+              "spacing": "@menuGap"
             }
           ]
         }
@@ -92,14 +100,12 @@
             "type": "Container",
             "width": "100%",
             "height": "100%",
-            "paddingLeft": "@gapSmall",
-            "alignItems": "start",
+            "alignItems": "center",
             "justifyContent": "center",
             "items": [
               {
                 "type": "VectorGraphic",
                 "source": "${icon}",
-                "alignSelf": "center",
                 "width": "@menuIcon",
                 "height": "@menuIcon",
                 "scale": "fill",
@@ -110,6 +116,7 @@
                 "style": "texto",
                 "text": "${label}",
                 "maxLines": 1,
+                "textAlign": "center",
                 "spacing": "@gapSmall",
                 "fontSize": "@textMenu",
                 "fontWeight": "600",
@@ -827,6 +834,53 @@
             "fontWeight": "800",
             "color": "${accent ? @colorAccent : @colorText}"
           }
+        }
+      }
+    },
+    "BotonGrande": {
+      "description": "Botón grande de la Chimenea (Encender, Sí, No, − y +). Solo el aspecto: el TouchWrapper lo pone la pantalla, porque unos mandan eventos y otros cambian estado local. `size` es el alto.",
+      "parameters": [
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "accent",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "big",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "size",
+          "type": "dimension",
+          "default": "@stoveButton"
+        }
+      ],
+      "item": {
+        "type": "Frame",
+        "height": "${size}",
+        "borderRadius": "@radiusPill",
+        "borderWidth": "@borderThin",
+        "borderColor": "${accent ? @colorAccent : @colorBorder}",
+        "backgroundColor": "${accent ? @colorAccent : @colorItem}",
+        "paddingLeft": "@pillPaddingX",
+        "paddingRight": "@pillPaddingX",
+        "item": {
+          "type": "Text",
+          "style": "texto",
+          "text": "${label}",
+          "width": "100%",
+          "height": "100%",
+          "textAlign": "center",
+          "textAlignVertical": "center",
+          "fontSize": "${big ? @textCommute : @textDate}",
+          "fontWeight": "800",
+          "maxLines": 1,
+          "color": "${accent ? @colorOnAccent : @colorText}"
         }
       }
     },

@@ -20,6 +20,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "3.1139.0",
     "@aws-sdk/lib-dynamodb": "3.1139.0",
+    "amazon-cognito-identity-js": "^6.3.22",
     "ask-sdk-core": "^2.14.0",
     "ask-sdk-model": "^1.86.0",
     "ical.js": "2.2.1",

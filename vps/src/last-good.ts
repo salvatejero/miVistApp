@@ -44,6 +44,11 @@ export class LastGood<T> {
     }
   }
 
+  /** Olvida el dato guardado de una clave (tras actuar sobre la fuente, el siguiente `get` vuelve a leerla). */
+  invalidate(key: string): void {
+    this.entries.delete(key);
+  }
+
   /** Lanza la consulta, o se une a la que ya está en marcha para la misma clave. */
   private start(key: string, load: () => Promise<T>): Promise<T> {
     const running = this.pending.get(key);
