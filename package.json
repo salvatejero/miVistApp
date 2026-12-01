@@ -1,6 +1,6 @@
 {
   "name": "mivistapp",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "private": true,
   "description": "Skill de Alexa con APL: dashboard siempre visible para Echo Show",
   "license": "UNLICENSED",
