@@ -6,7 +6,7 @@ export const helpHandler: RequestHandler = {
   canHandle: (handlerInput) => isIntent(handlerInput, 'AMAZON.HelpIntent'),
   handle: (handlerInput) =>
     handlerInput.responseBuilder
-      .speak('Mi VistApp muestra tu día de un vistazo. Toca el menú de la izquierda o pídeme el calendario, el tiempo o la casa.')
+      .speak('Mi VistApp muestra tu día de un vistazo. Toca el menú de la izquierda o pídeme el calendario, el tiempo, la chimenea o la casa.')
       .reprompt('¿Qué quieres ver?')
       .getResponse(),
 };
@@ -20,7 +20,7 @@ export const fallbackHandler: RequestHandler = {
   canHandle: (handlerInput) => isIntent(handlerInput, 'AMAZON.FallbackIntent'),
   handle: (handlerInput) =>
     handlerInput.responseBuilder
-      .speak('No te he entendido. Puedes pedirme el calendario, el tiempo o la casa.')
+      .speak('No te he entendido. Puedes pedirme el calendario, el tiempo, la chimenea o la casa.')
       .reprompt('¿Qué quieres ver?')
       .getResponse(),
 };

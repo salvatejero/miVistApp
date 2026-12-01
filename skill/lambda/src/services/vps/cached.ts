@@ -1,4 +1,4 @@
-import type { AgendaItem, CalendarScreen, DashboardData, HomeScreen, HouseScreen, WeatherScreen } from '../../contracts';
+import type { AgendaItem, CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveScreen, WeatherScreen } from '../../contracts';
 import { longDateLabel } from '../../../../../lib/labels';
 import { hhmm, sameDay, within, zoned } from '../../../../../lib/time';
 import type { Cached, CacheStore } from './cache-store';
@@ -153,6 +153,10 @@ export class CachedDashboardData implements DashboardData {
     return this.load('house', () => this.remote.getHouse(), withNotice, offline);
   }
 
+  getStove(): Promise<StoveScreen> {
+    return this.load('stove', () => this.remote.getStove(), withNotice, offline);
+  }
+
   /** Las acciones van siempre al VPS; si no responde, el error sube al handler, que lo dice en voz. */
   toggleDevice(id: string): Promise<void> {
     return this.remote.toggleDevice(id);
@@ -160,5 +164,17 @@ export class CachedDashboardData implements DashboardData {
 
   turnAllOff(): Promise<void> {
     return this.remote.turnAllOff();
+  }
+
+  setStovePower(on: boolean): Promise<void> {
+    return this.remote.setStovePower(on);
+  }
+
+  setStoveTarget(celsius: number): Promise<void> {
+    return this.remote.setStoveTarget(celsius);
+  }
+
+  setStoveFan(fanId: number, speed: number): Promise<void> {
+    return this.remote.setStoveFan(fanId, speed);
   }
 }

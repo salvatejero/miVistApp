@@ -5,7 +5,7 @@ import { contractErrors, contractsDir, readJson } from './helpers';
 
 /** Qué esquema valida cada fixture, por prefijo del nombre del fichero. */
 const schemaForFixture = (file: string): string => {
-  const prefixes = ['departure-alert', 'home', 'calendar', 'weather', 'house'];
+  const prefixes = ['departure-alert', 'home', 'calendar', 'weather', 'house', 'stove'];
   const prefix = prefixes.find((p) => file.startsWith(p));
   if (!prefix) throw new Error(`Fixture sin esquema: ${file}`);
   return prefix;
@@ -26,7 +26,7 @@ describe('contrato de datos', () => {
   });
 
   it('cada pantalla tiene fixtures normal y de error o vacío', () => {
-    for (const screen of ['home', 'calendar', 'weather', 'house']) {
+    for (const screen of ['home', 'calendar', 'weather', 'house', 'stove']) {
       const own = fixtures.filter((f) => schemaForFixture(f) === screen);
       expect(own, screen).toContain(`${screen}.json`);
       expect(own.some((f) => /-(errores|error|vacio|sin-eventos)\.json$/.test(f)), screen).toBe(true);

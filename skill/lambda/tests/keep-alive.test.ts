@@ -44,7 +44,7 @@ describe('pantalla siempre visible', () => {
   it('un refresco que falla no habla (la pantalla sigue y el siguiente tick reintenta)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const fail = () => Promise.reject(new Error('caída'));
-    const failing = buildSkill(() => ({ getHome: fail, getCalendar: fail, getWeather: fail, getHouse: fail, toggleDevice: fail, turnAllOff: fail }));
+    const failing = buildSkill(() => ({ getHome: fail, getCalendar: fail, getWeather: fail, getHouse: fail, toggleDevice: fail, turnAllOff: fail, getStove: fail, setStovePower: fail, setStoveTarget: fail, setStoveFan: fail }));
     const envelope = await failing.invoke(requestEnvelope('Alexa.Presentation.APL.UserEvent', { event: ['refresh', 'inicio'] }));
     expect(envelope.response.outputSpeech).toBeUndefined();
   });

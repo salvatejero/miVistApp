@@ -34,6 +34,7 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
  * API del servicio de datos. Todas las rutas salvo /healthz exigen `Authorization: Bearer <clave>`.
  *   GET  /v1/home · /v1/calendar?offset=N[&day=D] · /v1/weather · /v1/house
  *   POST /v1/house/toggle {"id": "..."} · /v1/house/all-off
+ *   GET  /v1/stove · POST /v1/stove/power {"on": boolean} · /v1/stove/target {"celsius": integer} · /v1/stove/fan {"fan": 1-3, "speed": integer}
  */
 export function createApi(dashboard: DashboardData, apiKey: string) {
   return createServer(async (request, response) => {
@@ -65,6 +66,27 @@ export function createApi(dashboard: DashboardData, apiKey: string) {
         case 'POST /v1/house/all-off':
           await dashboard.turnAllOff();
           return send(response, 200, { ok: true });
+        case 'GET /v1/stove':
+          return send(response, 200, await dashboard.getStove());
+        case 'POST /v1/stove/power': {
+          const { on } = await readJson(request);
+          if (typeof on !== 'boolean') return send(response, 400, { error: 'on' });
+          await dashboard.setStovePower(on);
+          return send(response, 200, { ok: true });
+        }
+        case 'POST /v1/stove/target': {
+          const { celsius } = await readJson(request);
+          if (typeof celsius !== 'number' || !Number.isInteger(celsius)) return send(response, 400, { error: 'celsius' });
+          await dashboard.setStoveTarget(celsius);
+          return send(response, 200, { ok: true });
+        }
+        case 'POST /v1/stove/fan': {
+          const { fan, speed } = await readJson(request);
+          if (typeof fan !== 'number' || !Number.isInteger(fan) || fan < 1 || fan > 3) return send(response, 400, { error: 'fan' });
+          if (typeof speed !== 'number' || !Number.isInteger(speed)) return send(response, 400, { error: 'speed' });
+          await dashboard.setStoveFan(fan, speed);
+          return send(response, 200, { ok: true });
+        }
         default:
           return send(response, 404, { error: 'not_found' });
       }

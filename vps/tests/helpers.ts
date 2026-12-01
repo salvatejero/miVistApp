@@ -16,8 +16,10 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   routeLabel: 'Casa → Trabajo',
   tomtomApiKey: 'tomtom-de-prueba',
   icloud: { username: 'ejemplo@example.com', appPassword: 'xxxx-xxxx-xxxx-xxxx', calendars: [] },
+  stoveTarget: { min: 14, max: 26 },
+  stoveFan: { min: 1, max: 5 },
   departure: { bufferMinutes: 10, appearMinutes: 30, soonMinutes: 10 },
-  refresh: { weather: 15, traffic: 5, calendar: 5 },
+  refresh: { weather: 15, traffic: 5, calendar: 5, stove: 1 },
   ...overrides,
 });
 

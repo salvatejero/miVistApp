@@ -11,8 +11,8 @@ import { contractErrors, requestEnvelope } from './helpers';
 
 type RenderDocument = interfaces.alexa.presentation.apl.RenderDocumentDirective;
 
-const SCHEMA = { inicio: 'home', calendario: 'calendar', tiempo: 'weather', casa: 'house' } as const;
-const DATASOURCE = { inicio: 'home', calendario: 'calendar', tiempo: 'weather', casa: 'house' } as const;
+const SCHEMA = { inicio: 'home', calendario: 'calendar', tiempo: 'weather', casa: 'house', chimenea: 'stove' } as const;
+const DATASOURCE = { inicio: 'home', calendario: 'calendar', tiempo: 'weather', casa: 'house', chimenea: 'stove' } as const;
 
 /** Datos de ejemplo que tardan `ms` en llegar, como un VPS lento. */
 function slow(ms: number, alert?: 'soon'): DashboardData {
@@ -25,6 +25,10 @@ function slow(ms: number, alert?: 'soon'): DashboardData {
     getHouse: () => later(mock.getHouse()),
     toggleDevice: (id) => mock.toggleDevice(id),
     turnAllOff: () => mock.turnAllOff(),
+    getStove: () => later(mock.getStove()),
+    setStovePower: (on) => mock.setStovePower(on),
+    setStoveTarget: (c) => mock.setStoveTarget(c),
+    setStoveFan: (f, s) => mock.setStoveFan(f, s),
   };
 }
 

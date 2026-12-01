@@ -29,6 +29,7 @@ Fuente de verdad: los bocetos de `design/` (Main, Calendario, Tiempo, Casa, Esta
 | Lluvia (barras / texto claro / fondo de aviso) | `#6CC4EA` / `#8FD3F2` / `#17303D` |
 | Día de otro mes (fondo / texto) | `#151C22` / `#5C6872` |
 | Icono neutro (nublado, niebla) | `#C9D2D8` |
+| Error / alarma (texto y borde / fondo) | `#F2766B` / `#331A18` |
 
 El ámbar significa "atención o seleccionado". No lo uses como decoración.
 
@@ -39,7 +40,7 @@ El ámbar significa "atención o seleccionado". No lo uses como decoración.
 
 ## Formas
 - Tarjetas con radio 24 px; filas internas 14–16 px; botones del menú 20 px; píldoras 999 px.
-- Botones táctiles de al menos 56 px de alto; los de casa, 112 px.
+- Botones táctiles de al menos 56 px de alto; los de casa, 112 px; los de la chimenea, 104 px (objetivo y encendido) y 88 px (ventiladores).
 
 ## Estados
 - **Seleccionado / encendido:** fondo ámbar, texto `#1A1206`.

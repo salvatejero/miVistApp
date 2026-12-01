@@ -1,0 +1,575 @@
+{
+  "type": "APL",
+  "version": "2023.3",
+  "theme": "dark",
+  "description": "Chimenea: estado, temperatura de la sala y objetivo de la estufa de pellet; encender pide confirmación en pantalla. Datasource `stove` (contracts/schemas/stove.schema.json).",
+  "mainTemplate": {
+    "parameters": [
+      "stove"
+    ],
+    "items": [
+      {
+        "type": "Frame",
+        "width": "100vw",
+        "height": "100vh",
+        "backgroundColor": "@colorBackground",
+        "item": {
+          "type": "Container",
+          "direction": "row",
+          "width": "100%",
+          "height": "100%",
+          "items": [
+            {
+              "type": "MenuLateral",
+              "current": "chimenea"
+            },
+            {
+              "type": "Container",
+              "id": "contenido",
+              "width": 0,
+              "grow": 1,
+              "shrink": 1,
+              "height": "100%",
+              "paddingLeft": "@screenPaddingX",
+              "paddingRight": "@screenPaddingX",
+              "paddingTop": "@screenPaddingY",
+              "paddingBottom": "@screenPaddingY",
+              "items": [
+                {
+                  "type": "Container",
+                  "shrink": 0,
+                  "items": [
+                    {
+                      "type": "Text",
+                      "style": "texto",
+                      "text": "Chimenea",
+                      "fontSize": "@textScreenTitle",
+                      "fontWeight": "800",
+                      "maxLines": 1
+                    },
+                    {
+                      "type": "Text",
+                      "style": "textoSecundario",
+                      "when": "${stove.status == 'ok' && stove.notice}",
+                      "text": "${stove.notice}",
+                      "spacing": "2dp",
+                      "fontSize": "@textCardTitle",
+                      "maxLines": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "Frame",
+                  "backgroundColor": "@colorCard",
+                  "borderRadius": "@radiusCard",
+                  "paddingLeft": "@cardPaddingX",
+                  "paddingRight": "@cardPaddingX",
+                  "paddingTop": "@cardPaddingY",
+                  "paddingBottom": "@cardPaddingY",
+                  "when": "${stove.status == 'empty' || stove.status == 'error'}",
+                  "spacing": "20dp",
+                  "grow": 1,
+                  "item": {
+                    "type": "MensajeEstado",
+                    "text": "${stove.message}",
+                    "width": "100%"
+                  }
+                },
+                {
+                  "type": "Container",
+                  "when": "${stove.status == 'ok'}",
+                  "direction": "row",
+                  "grow": 1,
+                  "shrink": 1,
+                  "spacing": "20dp",
+                  "items": [
+                    {
+                      "type": "Frame",
+                      "backgroundColor": "@colorCard",
+                      "borderRadius": "@radiusCard",
+                      "paddingLeft": "@cardPaddingX",
+                      "paddingRight": "@cardPaddingX",
+                      "paddingTop": "@cardPaddingY",
+                      "paddingBottom": "@cardPaddingY",
+                      "width": 0,
+                      "grow": 1,
+                      "item": {
+                        "type": "Container",
+                        "height": "100%",
+                        "items": [
+                          {
+                            "type": "Text",
+                            "style": "textoSecundario",
+                            "text": "Estado",
+                            "fontSize": "@textCardTitle",
+                            "maxLines": 1
+                          },
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "alignItems": "center",
+                            "spacing": "@gapMedium",
+                            "items": [
+                              {
+                                "type": "VectorGraphic",
+                                "source": "iconChimenea",
+                                "width": "@houseIconLarge",
+                                "height": "@houseIconLarge",
+                                "scale": "fill",
+                                "strokeWidth": 2,
+                                "color": "${stove.on ? @colorAccent : @colorTextMuted}"
+                              },
+                              {
+                                "type": "Text",
+                                "style": "texto",
+                                "text": "${stove.stateLabel}",
+                                "spacing": "@gapMedium",
+                                "width": 0,
+                                "grow": 1,
+                                "fontSize": "@textDayTitle",
+                                "fontWeight": "800",
+                                "maxLines": 1,
+                                "color": "${stove.on ? @colorAccent : @colorText}"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "alignItems": "center",
+                            "spacing": "@gapMedium",
+                            "items": [
+                              {
+                                "type": "Text",
+                                "style": "textoSecundario",
+                                "text": "Potencia",
+                                "fontSize": "@textSmall",
+                                "maxLines": 1
+                              },
+                              {
+                                "type": "Container",
+                                "direction": "row",
+                                "spacing": "@gapMedium",
+                                "data": [
+                                  1,
+                                  2,
+                                  3,
+                                  4,
+                                  5
+                                ],
+                                "items": [
+                                  {
+                                    "type": "Frame",
+                                    "width": "@gap",
+                                    "height": "@rainTrack",
+                                    "spacing": "@gapSmall",
+                                    "borderRadius": "@radiusPill",
+                                    "backgroundColor": "${stove.on && data <= stove.powerLevel ? @colorAccent : @colorBorder}"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Frame",
+                            "when": "${stove.alarmLabel}",
+                            "spacing": "@gapMedium",
+                            "backgroundColor": "@colorErrorBackground",
+                            "borderColor": "@colorError",
+                            "borderWidth": "@borderThin",
+                            "borderRadius": "@radiusItem",
+                            "paddingLeft": "@alertPaddingX",
+                            "paddingRight": "@alertPaddingX",
+                            "paddingTop": "@itemPaddingYStacked",
+                            "paddingBottom": "@itemPaddingYStacked",
+                            "item": {
+                              "type": "Text",
+                              "style": "texto",
+                              "text": "${stove.alarmLabel}",
+                              "fontSize": "@textCity",
+                              "fontWeight": "800",
+                              "color": "@colorError",
+                              "maxLines": 1
+                            }
+                          },
+                          {
+                            "type": "Frame",
+                            "when": "${stove.pelletLow}",
+                            "spacing": "@gapMedium",
+                            "backgroundColor": "@colorAccentBackground",
+                            "borderColor": "@colorAccent",
+                            "borderWidth": "@borderThin",
+                            "borderRadius": "@radiusItem",
+                            "paddingLeft": "@alertPaddingX",
+                            "paddingRight": "@alertPaddingX",
+                            "paddingTop": "@itemPaddingYStacked",
+                            "paddingBottom": "@itemPaddingYStacked",
+                            "item": {
+                              "type": "Text",
+                              "style": "texto",
+                              "text": "Pellet en reserva",
+                              "fontSize": "@textCity",
+                              "fontWeight": "800",
+                              "color": "@colorAccent",
+                              "maxLines": 1
+                            }
+                          },
+                          {
+                            "type": "Container",
+                            "grow": 1,
+                            "minHeight": "@gapMedium"
+                          },
+                          {
+                            "type": "Text",
+                            "style": "textoSecundario",
+                            "text": "Sala",
+                            "fontSize": "@textCardTitle",
+                            "maxLines": 1
+                          },
+                          {
+                            "type": "Text",
+                            "style": "texto",
+                            "text": "${Math.floor(Math.round(stove.roomTemperature * 10) / 10) + (Math.round(stove.roomTemperature * 10) % 10 ? ',' + Math.round(stove.roomTemperature * 10) % 10 : '') + '°'}",
+                            "fontSize": "@textClock",
+                            "fontWeight": "800",
+                            "maxLines": 1
+                          }
+                        ],
+                        "width": "100%"
+                      }
+                    },
+                    {
+                      "type": "Frame",
+                      "backgroundColor": "@colorCard",
+                      "borderRadius": "@radiusCard",
+                      "paddingLeft": "@cardPaddingX",
+                      "paddingRight": "@cardPaddingX",
+                      "paddingTop": "@cardPaddingY",
+                      "paddingBottom": "@cardPaddingY",
+                      "width": 0,
+                      "grow": 1,
+                      "spacing": "20dp",
+                      "item": {
+                        "type": "Container",
+                        "height": "100%",
+                        "items": [
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "alignItems": "center",
+                            "height": "@stoveButton",
+                            "items": [
+                              {
+                                "type": "Container",
+                                "width": 0,
+                                "grow": 1,
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "style": "textoSecundario",
+                                    "text": "Objetivo",
+                                    "fontSize": "@textCardTitle",
+                                    "maxLines": 1
+                                  },
+                                  {
+                                    "type": "Text",
+                                    "style": "texto",
+                                    "text": "${stove.targetTemperature + '°'}",
+                                    "fontSize": "@textTemperature",
+                                    "fontWeight": "800",
+                                    "maxLines": 1
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "Bajar objetivo",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.target",
+                                      "${stove.targetTemperature - 1}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "−",
+                                  "big": true,
+                                  "size": "@stoveButton",
+                                  "width": "@stoveButton",
+                                  "paddingLeft": 0,
+                                  "paddingRight": 0
+                                },
+                                "disabled": "${stove.targetTemperature <= stove.minTarget}",
+                                "opacity": "${stove.targetTemperature <= stove.minTarget ? 0.35 : 1}"
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "Subir objetivo",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.target",
+                                      "${stove.targetTemperature + 1}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "+",
+                                  "big": true,
+                                  "size": "@stoveButton",
+                                  "width": "@stoveButton",
+                                  "paddingLeft": 0,
+                                  "paddingRight": 0
+                                },
+                                "disabled": "${stove.targetTemperature >= stove.maxTarget}",
+                                "opacity": "${stove.targetTemperature >= stove.maxTarget ? 0.35 : 1}",
+                                "spacing": "@gapMedium"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Container",
+                            "when": "${stove.fans.length > 0}",
+                            "spacing": "@gapMedium",
+                            "data": "${stove.fans}",
+                            "items": [
+                              {
+                                "type": "Container",
+                                "direction": "row",
+                                "alignItems": "center",
+                                "height": "@stoveFanButton",
+                                "spacing": "@itemPaddingX",
+                                "items": [
+                                  {
+                                    "type": "Container",
+                                    "width": 0,
+                                    "grow": 1,
+                                    "items": [
+                                      {
+                                        "type": "Text",
+                                        "style": "textoSecundario",
+                                        "text": "${data.label}",
+                                        "fontSize": "@textCardTitle",
+                                        "maxLines": 1
+                                      },
+                                      {
+                                        "type": "Text",
+                                        "style": "texto",
+                                        "text": "${data.speedLabel}",
+                                        "fontSize": "@textWeekTemp",
+                                        "fontWeight": "800",
+                                        "maxLines": 1
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Bajar ${data.label}",
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "stove.fan",
+                                          "${data.id}",
+                                          "${data.speed - 1}",
+                                          "chimenea"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "−",
+                                      "big": true,
+                                      "size": "@stoveFanButton",
+                                      "width": "@stoveFanButton",
+                                      "paddingLeft": 0,
+                                      "paddingRight": 0
+                                    },
+                                    "disabled": "${data.speed <= data.minSpeed}",
+                                    "opacity": "${data.speed <= data.minSpeed ? 0.35 : 1}"
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Subir ${data.label}",
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "stove.fan",
+                                          "${data.id}",
+                                          "${data.speed + 1}",
+                                          "chimenea"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "+",
+                                      "big": true,
+                                      "size": "@stoveFanButton",
+                                      "width": "@stoveFanButton",
+                                      "paddingLeft": 0,
+                                      "paddingRight": 0
+                                    },
+                                    "disabled": "${data.speed >= data.maxSpeed}",
+                                    "opacity": "${data.speed >= data.maxSpeed ? 0.35 : 1}",
+                                    "spacing": "@gapMedium"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Container",
+                            "grow": 1,
+                            "minHeight": "@gapMedium"
+                          },
+                          {
+                            "type": "Container",
+                            "id": "confirmacion",
+                            "bind": [
+                              {
+                                "name": "confirming",
+                                "value": false
+                              }
+                            ],
+                            "items": [
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "${stove.on ? 'Apagar' : 'Encender'}",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.power",
+                                      false,
+                                      "chimenea"
+                                    ],
+                                    "when": "${stove.on}"
+                                  },
+                                  {
+                                    "type": "SetValue",
+                                    "componentId": "confirmacion",
+                                    "property": "confirming",
+                                    "value": true,
+                                    "when": "${!stove.on}"
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "${stove.on ? 'Apagar' : 'Encender'}",
+                                  "accent": "${!stove.on}",
+                                  "width": "100%"
+                                },
+                                "when": "${!confirming}",
+                                "width": "100%"
+                              },
+                              {
+                                "type": "Container",
+                                "when": "${confirming}",
+                                "direction": "row",
+                                "alignItems": "center",
+                                "height": "@stoveButton",
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "style": "texto",
+                                    "text": "¿Encender la chimenea?",
+                                    "width": 0,
+                                    "grow": 1,
+                                    "fontSize": "@textDate",
+                                    "fontWeight": "800",
+                                    "maxLines": 2
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "No",
+                                    "onPress": [
+                                      {
+                                        "type": "SetValue",
+                                        "componentId": "confirmacion",
+                                        "property": "confirming",
+                                        "value": false
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "No"
+                                    },
+                                    "spacing": "@gapMedium"
+                                  },
+                                  {
+                                    "type": "TouchWrapper",
+                                    "role": "button",
+                                    "accessibilityLabel": "Sí, encender",
+                                    "onPress": [
+                                      {
+                                        "type": "SendEvent",
+                                        "arguments": [
+                                          "stove.power",
+                                          true,
+                                          "chimenea"
+                                        ]
+                                      }
+                                    ],
+                                    "item": {
+                                      "type": "BotonGrande",
+                                      "label": "Sí",
+                                      "accent": true
+                                    },
+                                    "spacing": "@gapMedium"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ],
+                        "width": "100%"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "Container",
+                  "when": "${stove.status == 'loading'}",
+                  "direction": "row",
+                  "grow": 1,
+                  "shrink": 1,
+                  "spacing": "20dp",
+                  "items": [
+                    {
+                      "type": "Hueso",
+                      "width": 0,
+                      "grow": 1,
+                      "radius": "@radiusCard"
+                    },
+                    {
+                      "type": "Hueso",
+                      "width": 0,
+                      "grow": 1,
+                      "spacing": "20dp",
+                      "radius": "@radiusCard"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import type {
   Device,
   HomeScreen,
   HouseScreen,
+  StoveScreen,
   WeatherScreen,
 } from '../../contracts';
 import type { DashboardData } from '../dashboard';
@@ -17,6 +18,7 @@ import alertSoon from '../../../../../contracts/fixtures/departure-alert-soon.js
 import calendarFixture from '../../../../../contracts/fixtures/calendar.json';
 import homeFixture from '../../../../../contracts/fixtures/home.json';
 import houseFixture from '../../../../../contracts/fixtures/house.json';
+import stoveFixture from '../../../../../contracts/fixtures/stove.json';
 import weatherFixture from '../../../../../contracts/fixtures/weather.json';
 
 /** Fecha de los fixtures: los datos de ejemplo son siempre del jueves 15 de octubre de 2026. */
@@ -31,9 +33,19 @@ const ALERTS: Record<DepartureAlertState, DepartureAlert> = {
 /** Estado de los dispositivos de ejemplo, guardado en los atributos de sesión: `{ [id]: encendido }`. */
 export type MockHouseState = Record<string, boolean>;
 
+/** Lo que se ha cambiado de la estufa de ejemplo, guardado en los atributos de sesión. */
+export interface MockStoveState {
+  on?: boolean;
+  target?: number;
+  /** Velocidad de cada ventilador por id (como texto: los atributos de sesión son JSON). */
+  fans?: Record<string, number>;
+}
+
 export interface MockOptions {
   /** Dónde se guarda el estado de la casa entre peticiones de la misma sesión. */
   houseState?: MockHouseState;
+  /** Ídem para la estufa. */
+  stoveState?: MockStoveState;
   /** Estado del aviso de salida que se muestra en Inicio; sin él, no hay aviso. */
   alert?: DepartureAlertState;
 }
@@ -44,10 +56,12 @@ const clone = <T>(value: unknown): T => JSON.parse(JSON.stringify(value)) as T;
 /** Datos de ejemplo de contracts/fixtures. Se sustituirán fuente a fuente en la Fase 3. */
 export class MockDashboardData implements DashboardData {
   private readonly houseState: MockHouseState;
+  private readonly stoveState: MockStoveState;
   private readonly alert: DepartureAlertState | undefined;
 
   constructor(options: MockOptions = {}) {
     this.houseState = options.houseState ?? {};
+    this.stoveState = options.stoveState ?? {};
     this.alert = options.alert;
   }
 
@@ -98,6 +112,39 @@ export class MockDashboardData implements DashboardData {
   turnAllOff(): Promise<void> {
     for (const device of this.devices()) this.houseState[device.id] = false;
     return Promise.resolve();
+  }
+
+  getStove(): Promise<StoveScreen> {
+    const stove = clone<StoveScreen>(stoveFixture);
+    if (stove.status !== 'ok') return Promise.resolve(stove);
+    const on = this.stoveState.on ?? stove.on;
+    return Promise.resolve({
+      ...stove,
+      on,
+      stateLabel: on ? `Encendida · potencia ${stove.powerLevel}` : 'Apagada',
+      targetTemperature: this.stoveState.target ?? stove.targetTemperature,
+      fans: stove.fans.map((fan) => {
+        const speed = this.stoveState.fans?.[fan.id] ?? fan.speed;
+        return { ...fan, speed, speedLabel: `${speed} de ${fan.maxSpeed}` };
+      }),
+    });
+  }
+
+  setStovePower(on: boolean): Promise<void> {
+    this.stoveState.on = on;
+    return Promise.resolve();
+  }
+
+  async setStoveTarget(celsius: number): Promise<void> {
+    const stove = await this.getStove();
+    if (stove.status === 'ok') this.stoveState.target = Math.min(stove.maxTarget, Math.max(stove.minTarget, Math.round(celsius)));
+  }
+
+  async setStoveFan(fanId: number, speed: number): Promise<void> {
+    const stove = await this.getStove();
+    const fan = stove.status === 'ok' ? stove.fans.find((f) => f.id === fanId) : undefined;
+    if (!fan) throw new Error(`Ventilador desconocido: ${fanId}`);
+    this.stoveState.fans = { ...this.stoveState.fans, [fanId]: Math.min(fan.maxSpeed, Math.max(fan.minSpeed, Math.round(speed))) };
   }
 
   private devices(): Device[] {

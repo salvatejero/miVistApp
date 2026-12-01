@@ -1,11 +1,12 @@
 import calendario from '../../../apl/calendario.json';
 import casa from '../../../apl/casa.json';
+import chimenea from '../../../apl/chimenea.json';
 import inicio from '../../../apl/inicio.json';
 import tiempo from '../../../apl/tiempo.json';
 import type { DashboardData } from '../services/dashboard';
 import type { AplDocument } from './render';
 
-export const SCREEN_IDS = ['inicio', 'calendario', 'tiempo', 'casa'] as const;
+export const SCREEN_IDS = ['inicio', 'calendario', 'tiempo', 'casa', 'chimenea'] as const;
 export type ScreenId = (typeof SCREEN_IDS)[number];
 
 export const isScreenId = (value: unknown): value is ScreenId => SCREEN_IDS.includes(value as ScreenId);
@@ -37,6 +38,7 @@ export const SCREENS: Record<ScreenId, ScreenDefinition> = {
   },
   tiempo: { document: tiempo, datasource: 'weather', load: (data) => data.getWeather(), cacheKey: () => 'weather' },
   casa: { document: casa, datasource: 'house', load: (data) => data.getHouse(), cacheKey: () => 'house' },
+  chimenea: { document: chimenea, datasource: 'stove', load: (data) => data.getStove(), cacheKey: () => 'stove' },
 };
 
 export const screenToken = (screen: ScreenId): string => `vistapp-${screen}`;

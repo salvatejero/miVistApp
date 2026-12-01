@@ -121,6 +121,41 @@ export type WeatherScreen = Section<{ city: string; days: WeatherDay[]; hourlyRa
 
 export type HouseScreen = Section<{ summary: string; devices: Device[] }>;
 
+/** Estufa de pellet (pantalla Chimenea). */
+export type StoveScreen = Section<{
+  on: boolean;
+  /** Encendida · potencia 3, Apagada, En StandBy… */
+  stateLabel: string;
+  /** °C de la sala; la mide el mando de la estufa. */
+  roomTemperature: number;
+  /** °C objetivo, entero. */
+  targetTemperature: number;
+  /** Límites del objetivo para los botones −/+. */
+  minTarget: number;
+  maxTarget: number;
+  /** Potencia actual, 1–5. */
+  powerLevel: number;
+  /** Pellet en reserva. */
+  pelletLow: boolean;
+  /** «Alarma A03»; sin alarma, ausente. */
+  alarmLabel?: string;
+  /** Ventiladores de la estufa; puede ir vacío. */
+  fans: StoveFan[];
+}>;
+
+export interface StoveFan {
+  /** 1–3, el número de ventilador de la estufa. */
+  id: number;
+  /** Ventilador 1 */
+  label: string;
+  speed: number;
+  /** 3 de 5 */
+  speedLabel: string;
+  /** Límites para los botones −/+. */
+  minSpeed: number;
+  maxSpeed: number;
+}
+
 /**
  * Lo que la skill necesita para pintar cada pantalla y actuar sobre la casa. Lo implementan los
  * datos de ejemplo, el servicio del VPS y el cliente de la skill que habla con él.
@@ -135,4 +170,10 @@ export interface DashboardData {
   getHouse(): Promise<HouseScreen>;
   toggleDevice(id: string): Promise<void>;
   turnAllOff(): Promise<void>;
+  getStove(): Promise<StoveScreen>;
+  setStovePower(on: boolean): Promise<void>;
+  /** °C entero; quien lo implementa lo limita a [minTarget, maxTarget]. */
+  setStoveTarget(celsius: number): Promise<void>;
+  /** Velocidad entera; quien lo implementa la limita a [minSpeed, maxSpeed] y rechaza ventiladores que no existen. */
+  setStoveFan(fanId: number, speed: number): Promise<void>;
 }

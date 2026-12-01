@@ -1,0 +1,22 @@
+{
+  "status": "ok",
+  "on": false,
+  "stateLabel": "Apagada",
+  "roomTemperature": 16,
+  "targetTemperature": 20,
+  "minTarget": 14,
+  "maxTarget": 26,
+  "powerLevel": 1,
+  "pelletLow": true,
+  "alarmLabel": "Alarma A03",
+  "fans": [
+    {
+      "id": 1,
+      "label": "Ventilador 1",
+      "speed": 1,
+      "speedLabel": "1 de 5",
+      "minSpeed": 1,
+      "maxSpeed": 5
+    }
+  ]
+}

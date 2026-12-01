@@ -83,7 +83,7 @@ describe('documentos APL', () => {
 
 /** Esquemas del contrato, para comprobar que las pantallas solo leen campos que existen. */
 const schemaFiles: Record<string, Json> = Object.fromEntries(
-  ['common', 'home', 'calendar', 'weather', 'house'].map((n) => [
+  ['common', 'home', 'calendar', 'weather', 'house', 'stove'].map((n) => [
     `${n}.schema.json`,
     JSON.parse(readFileSync(join(contractsDir, 'schemas', `${n}.schema.json`), 'utf8')),
   ]),
@@ -128,6 +128,7 @@ const VARIABLES: Record<string, [SchemaNode, string]> = {
   calendar: [schemaFiles['calendar.schema.json'] as SchemaNode, 'calendar.schema.json'],
   weather: [schemaFiles['weather.schema.json'] as SchemaNode, 'weather.schema.json'],
   house: [schemaFiles['house.schema.json'] as SchemaNode, 'house.schema.json'],
+  stove: [schemaFiles['stove.schema.json'] as SchemaNode, 'stove.schema.json'],
   entry: def('agendaItem'),
   alert: def('departureAlert'),
   device: def('device'),

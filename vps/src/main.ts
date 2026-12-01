@@ -3,6 +3,7 @@ import { loadConfig } from './config';
 import { VpsDashboard } from './dashboard';
 import { ICloudCalendar } from './services/calendar/caldav';
 import { MockHouse } from './services/home/mock-house';
+import { CognitoAuth, Edilkamin } from './services/stove/edilkamin';
 import { TomTom } from './services/traffic/tomtom';
 import { OpenMeteo } from './services/weather/open-meteo';
 import { createApi } from './server';
@@ -13,9 +14,12 @@ const dashboard = new VpsDashboard(config, {
   tomtom: config.tomtomApiKey ? new TomTom(fetch, config.tomtomApiKey) : undefined,
   calendar: config.icloud ? new ICloudCalendar(config.icloud, (day) => startOfDay(day, config.timeZone)) : undefined,
   house: new MockHouse(),
+  stove: config.edilkamin
+    ? new Edilkamin(fetch, new CognitoAuth(config.edilkamin.username, config.edilkamin.password), config.edilkamin.mac)
+    : undefined,
 });
 
-const enabled = [config.home && 'tiempo', config.tomtomApiKey && 'tráfico', config.icloud && 'calendario'].filter(Boolean);
+const enabled = [config.home && 'tiempo', config.tomtomApiKey && 'tráfico', config.icloud && 'calendario', config.edilkamin && 'chimenea'].filter(Boolean);
 createApi(dashboard, config.apiKey).listen(config.port, config.host, () => {
   console.log(`Mi VistApp (VPS) escuchando en ${config.host}:${config.port} · fuentes: ${enabled.join(', ') || 'ninguna'}`);
 });
