@@ -13,7 +13,8 @@ export interface StoveStatus {
   standby: boolean;
   /** Modo Relax: sin ventiladores, silencioso. */
   relax: boolean;
-  roomTemperature: number;
+  /** Ausente si la estufa no la detecta (`is_temperature_not_detectable`: el mando no la manda). */
+  roomTemperature?: number;
   targetTemperature: number;
   powerLevel: number;
   pelletLow: boolean;
@@ -87,14 +88,14 @@ export class Edilkamin {
   async status(): Promise<StoveStatus> {
     const info = (await this.call('GET', `device/${this.mac}/info`)) as Info;
     const power = info.status?.commands?.power;
-    // ponytail: en algunas estufas «enviroment» llega a 0 (el mando no la manda); entonces vale la sonda de la placa.
-    const room = info.status?.temperatures?.enviroment || info.status?.temperatures?.board;
-    if (typeof power !== 'boolean' || typeof room !== 'number') throw new SourceError('Respuesta de la estufa inesperada');
+    // Sin mando, «enviroment» llega a 0 y la estufa avisa con este flag; «board» es la placa, no la sala.
+    const room = info.status?.flags?.is_temperature_not_detectable === true ? undefined : info.status?.temperatures?.enviroment;
+    if (typeof power !== 'boolean') throw new SourceError('Respuesta de la estufa inesperada');
     return {
       on: power,
       standby: info.nvm?.user_parameters?.is_standby_active === true,
       relax: info.status?.flags?.is_relax_active === true,
-      roomTemperature: room,
+      ...(typeof room === 'number' ? { roomTemperature: room } : {}),
       targetTemperature: info.nvm?.user_parameters?.enviroment_1_temperature ?? 0,
       powerLevel: info.status?.state?.actual_power ?? 0,
       pelletLow: info.status?.flags?.is_pellet_in_reserve === true,
@@ -158,9 +159,9 @@ export const MAX_FANS = 3;
 interface Info {
   status?: {
     commands?: { power?: boolean };
-    temperatures?: { enviroment?: number; board?: number };
+    temperatures?: { enviroment?: number };
     state?: { actual_power?: number; alarm_type?: number };
-    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_relax_active?: boolean };
+    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_relax_active?: boolean; is_temperature_not_detectable?: boolean };
     easytimer?: { time?: number };
     fans?: Record<string, number | undefined>;
   };

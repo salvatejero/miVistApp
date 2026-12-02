@@ -200,7 +200,7 @@ export class VpsDashboard implements DashboardData {
         status: 'ok',
         on: s.on,
         stateLabel: !s.on ? 'Apagada' : s.standby ? 'En StandBy' : `Encendida · potencia ${s.powerLevel}`,
-        roomTemperature: s.roomTemperature,
+        ...(s.roomTemperature === undefined ? {} : { roomTemperature: s.roomTemperature }),
         targetTemperature: s.targetTemperature,
         minTarget: this.config.stoveTarget.min,
         maxTarget: this.config.stoveTarget.max,

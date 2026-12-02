@@ -362,6 +362,7 @@
                           },
                           {
                             "type": "Text",
+                            "when": "${stove.roomTemperature}",
                             "style": "textoSecundario",
                             "text": "Sala",
                             "fontSize": "@textCardTitle",
@@ -369,6 +370,7 @@
                           },
                           {
                             "type": "Text",
+                            "when": "${stove.roomTemperature}",
                             "style": "texto",
                             "text": "${Math.floor(Math.round(stove.roomTemperature * 10) / 10) + (Math.round(stove.roomTemperature * 10) % 10 ? ',' + Math.round(stove.roomTemperature * 10) % 10 : '') + '°'}",
                             "fontSize": "@textClock",

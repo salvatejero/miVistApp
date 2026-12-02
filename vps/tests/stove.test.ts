@@ -101,14 +101,15 @@ describe('Edilkamin', () => {
     expect(JSON.parse(fetchFn.calls[4]!.body!)).toEqual({ mac_address: MAC, name: 'relax_mode', value: true });
   });
 
-  it('lee la consigna de los ventiladores, el Relax y la sonda de la placa si el ambiente llega a 0', async () => {
+  it('lee la consigna de los ventiladores, el Relax y omite la sala si la estufa no la detecta', async () => {
     const status = (patch: (i: typeof INFO) => void) => new Edilkamin(scripted({ body: withInfo(patch) }), auth(), MAC).status();
     const s = await status((i) => {
       Object.assign(i.nvm.user_parameters, { fan_1_ventilation: 5, fan_2_ventilation: 2 });
-      Object.assign(i.status.flags, { is_relax_active: true });
-      Object.assign(i.status.temperatures, { enviroment: 0, board: 20.5 });
+      Object.assign(i.status.flags, { is_relax_active: true, is_temperature_not_detectable: true });
+      Object.assign(i.status.temperatures, { enviroment: 0, board: 31.4 });
     });
-    expect(s).toMatchObject({ fans: [5, 2], relax: true, roomTemperature: 20.5 });
+    expect(s).toMatchObject({ fans: [5, 2], relax: true });
+    expect(s.roomTemperature).toBeUndefined();
     expect(await status(() => {})).toMatchObject({ relax: false, roomTemperature: 19.5 });
   });
 
