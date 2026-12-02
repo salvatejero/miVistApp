@@ -11,6 +11,8 @@ const CLIENT_ID = '7sc1qltkqobo3ddqsk4542dg2h';
 export interface StoveStatus {
   on: boolean;
   standby: boolean;
+  /** Modo Relax: sin ventiladores, silencioso. */
+  relax: boolean;
   roomTemperature: number;
   targetTemperature: number;
   powerLevel: number;
@@ -85,17 +87,19 @@ export class Edilkamin {
   async status(): Promise<StoveStatus> {
     const info = (await this.call('GET', `device/${this.mac}/info`)) as Info;
     const power = info.status?.commands?.power;
-    const room = info.status?.temperatures?.enviroment;
+    // ponytail: en algunas estufas «enviroment» llega a 0 (el mando no la manda); entonces vale la sonda de la placa.
+    const room = info.status?.temperatures?.enviroment || info.status?.temperatures?.board;
     if (typeof power !== 'boolean' || typeof room !== 'number') throw new SourceError('Respuesta de la estufa inesperada');
     return {
       on: power,
       standby: info.nvm?.user_parameters?.is_standby_active === true,
+      relax: info.status?.flags?.is_relax_active === true,
       roomTemperature: room,
       targetTemperature: info.nvm?.user_parameters?.enviroment_1_temperature ?? 0,
       powerLevel: info.status?.state?.actual_power ?? 0,
       pelletLow: info.status?.flags?.is_pellet_in_reserve === true,
       alarm: info.status?.state?.alarm_type ?? 0,
-      fans: Array.from({ length: Math.min(MAX_FANS, Math.max(0, info.nvm?.installer_parameters?.fans_number ?? 0)) }, (_, i) => info.status?.fans?.[`fan_${i + 1}_speed`] ?? 0),
+      fans: Array.from({ length: Math.min(MAX_FANS, Math.max(0, info.nvm?.installer_parameters?.fans_number ?? 0)) }, (_, i) => fanSpeed(info, i + 1)),
       offTimer: info.status?.flags?.is_easytimer_active === true ? Math.max(0, info.status?.easytimer?.time ?? 0) : 0,
     };
   }
@@ -114,12 +118,16 @@ export class Edilkamin {
     await this.command(`fan_${id}_speed`, speed);
   }
 
+  async setRelax(on: boolean): Promise<void> {
+    await this.command('relax_mode', on);
+  }
+
   /** Easy Timer de la estufa: se apaga sola a los `minutes`; 0 lo quita. `minutes` ya validado. */
   async setOffTimer(minutes: number): Promise<void> {
     await this.command('easytimer', minutes);
   }
 
-  private async command(name: string, value: number): Promise<void> {
+  private async command(name: string, value: number | boolean): Promise<void> {
     await this.call('PUT', 'mqtt/command', { mac_address: this.mac, name, value });
   }
 
@@ -150,15 +158,23 @@ export const MAX_FANS = 3;
 interface Info {
   status?: {
     commands?: { power?: boolean };
-    temperatures?: { enviroment?: number };
+    temperatures?: { enviroment?: number; board?: number };
     state?: { actual_power?: number; alarm_type?: number };
-    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean };
+    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_relax_active?: boolean };
     easytimer?: { time?: number };
     fans?: Record<string, number | undefined>;
   };
   nvm?: {
-    installer_parameters?: { fans_number?: number }; user_parameters?: { enviroment_1_temperature?: number; is_standby_active?: boolean } };
+    installer_parameters?: { fans_number?: number };
+    user_parameters?: { enviroment_1_temperature?: number; is_standby_active?: boolean } & Record<string, number | boolean | undefined>;
+  };
 }
+
+/** La consigna (`fan_N_ventilation`), como edilkamin.js; `status.fans` es la velocidad real y no refleja lo pedido. */
+const fanSpeed = (info: Info, id: number): number => {
+  const set = info.nvm?.user_parameters?.[`fan_${id}_ventilation`];
+  return typeof set === 'number' ? set : (info.status?.fans?.[`fan_${id}_speed`] ?? 0);
+};
 
 /** «Alarma A03». */
 /** «Se apaga en 1 h 30 min». */

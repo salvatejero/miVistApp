@@ -8,6 +8,7 @@
   "maxTarget": 26,
   "powerLevel": 1,
   "pelletLow": true,
+  "relax": false,
   "alarmLabel": "Alarma A03",
   "fans": [
     {

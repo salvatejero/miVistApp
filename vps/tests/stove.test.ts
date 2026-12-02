@@ -61,6 +61,7 @@ describe('Edilkamin', () => {
     expect(await stove.status()).toEqual({
       on: true,
       standby: false,
+      relax: false,
       roomTemperature: 19.5,
       targetTemperature: 21,
       powerLevel: 3,
@@ -91,11 +92,24 @@ describe('Edilkamin', () => {
     await stove.setTarget(22);
     await stove.setFan(2, 4);
     await stove.setOffTimer(90);
+    await stove.setRelax(true);
     expect(fetchFn.calls[0]).toMatchObject({ method: 'PUT', url: 'https://the-mind-api.edilkamin.com/mqtt/command', auth: 'Bearer id-viejo' });
     expect(JSON.parse(fetchFn.calls[0]!.body!)).toEqual({ mac_address: MAC, name: 'power', value: 0 });
     expect(JSON.parse(fetchFn.calls[1]!.body!)).toEqual({ mac_address: MAC, name: 'enviroment_1_temperature', value: 22 });
     expect(JSON.parse(fetchFn.calls[2]!.body!)).toEqual({ mac_address: MAC, name: 'fan_2_speed', value: 4 });
     expect(JSON.parse(fetchFn.calls[3]!.body!)).toEqual({ mac_address: MAC, name: 'easytimer', value: 90 });
+    expect(JSON.parse(fetchFn.calls[4]!.body!)).toEqual({ mac_address: MAC, name: 'relax_mode', value: true });
+  });
+
+  it('lee la consigna de los ventiladores, el Relax y la sonda de la placa si el ambiente llega a 0', async () => {
+    const status = (patch: (i: typeof INFO) => void) => new Edilkamin(scripted({ body: withInfo(patch) }), auth(), MAC).status();
+    const s = await status((i) => {
+      Object.assign(i.nvm.user_parameters, { fan_1_ventilation: 5, fan_2_ventilation: 2 });
+      Object.assign(i.status.flags, { is_relax_active: true });
+      Object.assign(i.status.temperatures, { enviroment: 0, board: 20.5 });
+    });
+    expect(s).toMatchObject({ fans: [5, 2], relax: true, roomTemperature: 20.5 });
+    expect(await status(() => {})).toMatchObject({ relax: false, roomTemperature: 19.5 });
   });
 
   it('renueva la sesión y reintenta una vez tras un 401', async () => {
@@ -204,7 +218,7 @@ describe('Chimenea en el dashboard', () => {
 describe('rutas de la chimenea', () => {
   const KEY = 'k'.repeat(40);
   it('sirve, ordena y valida', async () => {
-    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined), setStoveOffTimer: vi.fn(async () => undefined) };
+    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined), setStoveOffTimer: vi.fn(async () => undefined), setStoveRelax: vi.fn(async () => undefined) };
     const server = createApi(data as never, KEY);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -228,6 +242,9 @@ describe('rutas de la chimenea', () => {
     for (const body of [{ minutes: -30 }, { minutes: 1.5 }, { minutes: '30' }, {}]) {
       expect((await call('/v1/stove/timer', 'POST', body)).status, JSON.stringify(body)).toBe(400);
     }
+    expect((await call('/v1/stove/relax', 'POST', { on: true })).status).toBe(200);
+    expect(data.setStoveRelax).toHaveBeenCalledWith(true);
+    expect((await call('/v1/stove/relax', 'POST', { on: 1 })).status).toBe(400);
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 });

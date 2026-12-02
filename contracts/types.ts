@@ -137,6 +137,8 @@ export type StoveScreen = Section<{
   powerLevel: number;
   /** Pellet en reserva. */
   pelletLow: boolean;
+  /** Modo Relax: sin ventiladores, silencioso. */
+  relax: boolean;
   /** «Alarma A03»; sin alarma, ausente. */
   alarmLabel?: string;
   /** «Se apaga en 1 h 30 min»; sin apagado programado, ausente. */
@@ -180,4 +182,5 @@ export interface DashboardData {
   setStoveFan(fanId: number, speed: number): Promise<void>;
   /** Apaga la estufa dentro de `minutes`; 0 quita el apagado programado. Quien lo implementa lo limita a [0, 720]. */
   setStoveOffTimer(minutes: number): Promise<void>;
+  setStoveRelax(on: boolean): Promise<void>;
 }

@@ -39,6 +39,10 @@
       "minimum": 1,
       "maximum": 5
     },
+    "relax": {
+      "type": "boolean",
+      "description": "Modo Relax: sin ventiladores, silencioso."
+    },
     "pelletLow": {
       "type": "boolean",
       "description": "Pellet en reserva."
@@ -118,6 +122,7 @@
       "maxTarget",
       "powerLevel",
       "pelletLow",
+      "relax",
       "fans"
     ]
   },

@@ -8,6 +8,7 @@
   "maxTarget": 26,
   "powerLevel": 3,
   "pelletLow": false,
+  "relax": false,
   "fans": [
     {
       "id": 1,
