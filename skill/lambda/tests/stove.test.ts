@@ -22,7 +22,6 @@ function spied() {
     setStoveTarget: vi.fn((c: number) => mock.setStoveTarget(c)),
     setStoveFan: vi.fn((f: number, sp: number) => mock.setStoveFan(f, sp)),
     setStoveOffTimer: vi.fn((m: number) => mock.setStoveOffTimer(m)),
-    setStoveRelax: vi.fn((on: boolean) => mock.setStoveRelax(on)),
   });
   return { data, skill: buildSkill(() => data) };
 }
@@ -37,7 +36,6 @@ describe('chimenea: handler', () => {
     [['stove.fan', 2, 4, 'chimenea'], 'setStoveFan', [2, 4]],
     [['stove.timer', 90, 'chimenea'], 'setStoveOffTimer', [90]],
     [['stove.timer', 0, 'chimenea'], 'setStoveOffTimer', [0]],
-    [['stove.relax', true, 'chimenea'], 'setStoveRelax', [true]],
   ] as const)('%j llama a %s(%j) y repinta Chimenea', async (event, method, args) => {
     const { data, skill } = spied();
     const envelope = await tap(skill, [...event]);
@@ -157,14 +155,12 @@ describe('chimenea: fuentes de datos', () => {
     await client.setStoveTarget(21);
     await client.setStoveFan(2, 4);
     await client.setStoveOffTimer(60);
-    await client.setStoveRelax(true);
     expect(calls.map(([url, init]) => [url, init?.method, init?.body])).toEqual([
       ['https://vps.example.com/v1/stove', undefined, undefined],
       ['https://vps.example.com/v1/stove/power', 'POST', '{"on":true}'],
       ['https://vps.example.com/v1/stove/target', 'POST', '{"celsius":21}'],
       ['https://vps.example.com/v1/stove/fan', 'POST', '{"fan":2,"speed":4}'],
       ['https://vps.example.com/v1/stove/timer', 'POST', '{"minutes":60}'],
-      ['https://vps.example.com/v1/stove/relax', 'POST', '{"on":true}'],
     ]);
   });
 

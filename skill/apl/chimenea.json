@@ -167,33 +167,6 @@
                                     "backgroundColor": "${stove.on && data <= stove.powerLevel ? @colorAccent : @colorBorder}"
                                   }
                                 ]
-                              },
-                              {
-                                "type": "Container",
-                                "width": 0,
-                                "grow": 1
-                              },
-                              {
-                                "type": "TouchWrapper",
-                                "when": "${stove.on}",
-                                "role": "switch",
-                                "checked": "${stove.relax}",
-                                "accessibilityLabel": "${stove.relax ? 'Quitar el modo Relax' : 'Activar el modo Relax'}",
-                                "onPress": [
-                                  {
-                                    "type": "SendEvent",
-                                    "arguments": [
-                                      "stove.relax",
-                                      "${!stove.relax}",
-                                      "chimenea"
-                                    ]
-                                  }
-                                ],
-                                "item": {
-                                  "type": "BotonGrande",
-                                  "label": "Relax",
-                                  "accent": "${stove.relax}"
-                                }
                               }
                             ]
                           },

@@ -41,7 +41,6 @@ export interface MockStoveState {
   fans?: Record<string, number>;
   /** Minutos del apagado programado; 0 o ausente = sin programar. */
   offTimer?: number;
-  relax?: boolean;
 }
 
 export interface MockOptions {
@@ -126,7 +125,6 @@ export class MockDashboardData implements DashboardData {
       on,
       stateLabel: on ? `Encendida · potencia ${stove.powerLevel}` : 'Apagada',
       targetTemperature: this.stoveState.target ?? stove.targetTemperature,
-      relax: this.stoveState.relax ?? stove.relax,
       ...(on && this.stoveState.offTimer ? { offTimerLabel: `Se apaga en ${this.stoveState.offTimer} min` } : {}),
       fans: stove.fans.map((fan) => {
         const speed = this.stoveState.fans?.[fan.id] ?? fan.speed;
@@ -154,11 +152,6 @@ export class MockDashboardData implements DashboardData {
 
   setStoveOffTimer(minutes: number): Promise<void> {
     this.stoveState.offTimer = Math.min(720, Math.max(0, Math.round(minutes)));
-    return Promise.resolve();
-  }
-
-  setStoveRelax(on: boolean): Promise<void> {
-    this.stoveState.relax = on;
     return Promise.resolve();
   }
 

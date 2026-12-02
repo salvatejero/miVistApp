@@ -11,8 +11,6 @@ const CLIENT_ID = '7sc1qltkqobo3ddqsk4542dg2h';
 export interface StoveStatus {
   on: boolean;
   standby: boolean;
-  /** Modo Relax: sin ventiladores, silencioso. */
-  relax: boolean;
   /** Ausente si la estufa no la detecta (`is_temperature_not_detectable`: el mando no la manda). */
   roomTemperature?: number;
   targetTemperature: number;
@@ -94,7 +92,6 @@ export class Edilkamin {
     return {
       on: power,
       standby: info.nvm?.user_parameters?.is_standby_active === true,
-      relax: info.status?.flags?.is_relax_active === true,
       ...(typeof room === 'number' ? { roomTemperature: room } : {}),
       targetTemperature: info.nvm?.user_parameters?.enviroment_1_temperature ?? 0,
       powerLevel: info.status?.state?.actual_power ?? 0,
@@ -119,16 +116,12 @@ export class Edilkamin {
     await this.command(`fan_${id}_speed`, speed);
   }
 
-  async setRelax(on: boolean): Promise<void> {
-    await this.command('relax_mode', on);
-  }
-
   /** Easy Timer de la estufa: se apaga sola a los `minutes`; 0 lo quita. `minutes` ya validado. */
   async setOffTimer(minutes: number): Promise<void> {
     await this.command('easytimer', minutes);
   }
 
-  private async command(name: string, value: number | boolean): Promise<void> {
+  private async command(name: string, value: number): Promise<void> {
     await this.call('PUT', 'mqtt/command', { mac_address: this.mac, name, value });
   }
 
@@ -161,7 +154,7 @@ interface Info {
     commands?: { power?: boolean };
     temperatures?: { enviroment?: number };
     state?: { actual_power?: number; alarm_type?: number };
-    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_relax_active?: boolean; is_temperature_not_detectable?: boolean };
+    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_temperature_not_detectable?: boolean };
     easytimer?: { time?: number };
     fans?: Record<string, number | undefined>;
   };

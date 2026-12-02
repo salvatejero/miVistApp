@@ -206,7 +206,6 @@ export class VpsDashboard implements DashboardData {
         maxTarget: this.config.stoveTarget.max,
         powerLevel: s.powerLevel,
         pelletLow: s.pelletLow,
-        relax: s.relax,
         ...(s.alarm ? { alarmLabel: alarmLabel(s.alarm) } : {}),
         ...(s.on && s.offTimer ? { offTimerLabel: offTimerLabel(s.offTimer) } : {}),
         fans: s.fans.map((speed, i) => ({
@@ -247,11 +246,6 @@ export class VpsDashboard implements DashboardData {
 
   async setStoveOffTimer(minutes: number): Promise<void> {
     await this.requireStove().setOffTimer(Math.min(MAX_OFF_TIMER, Math.max(0, Math.round(minutes))));
-    this.stoves.invalidate('stove');
-  }
-
-  async setStoveRelax(on: boolean): Promise<void> {
-    await this.requireStove().setRelax(on);
     this.stoves.invalidate('stove');
   }
 
