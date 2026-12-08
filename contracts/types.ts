@@ -126,8 +126,8 @@ export type StoveScreen = Section<{
   on: boolean;
   /** Encendida · potencia 3, Apagada, En StandBy… */
   stateLabel: string;
-  /** °C de la sala; la mide el mando de la estufa. */
-  roomTemperature: number;
+  /** °C de la sala; la mide el mando de la estufa. Ausente si la estufa no la detecta. */
+  roomTemperature?: number;
   /** °C objetivo, entero. */
   targetTemperature: number;
   /** Límites del objetivo para los botones −/+. */
