@@ -40,6 +40,9 @@ await rm(join(repo, 'lambda'), { recursive: true, force: true });
 await cp('build/hosted/lambda', join(repo, 'lambda'), { recursive: true });
 // Modelo de interacción y manifiesto mezclado.
 await cp('build/hosted/skill-package/interactionModels', join(repo, 'skill-package', 'interactionModels'), { recursive: true });
+// Paquetes de widgets: se reemplazan enteros para que un widget borrado del repo desaparezca también allí.
+await rm(join(repo, 'skill-package', 'dataStorePackages'), { recursive: true, force: true });
+await cp('build/hosted/skill-package/dataStorePackages', join(repo, 'skill-package', 'dataStorePackages'), { recursive: true });
 await writeFile(hostedManifestPath, JSON.stringify(merged, null, 2) + '\n');
 
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });

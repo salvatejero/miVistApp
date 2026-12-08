@@ -64,6 +64,14 @@ El simulador no siempre deja tocar los botones ni simula el paso del tiempo: la 
 2. Sigue la lista de la skill `device-testing` y la prueba de pantalla siempre visible de `docs/siempre-visible.md`, y apunta los resultados en su tabla.
 3. Crea la rutina que la reabre (pasos en `docs/siempre-visible.md`).
 
+### Widget para abrirla con un toque
+
+La skill trae un widget (`skill/skill-package/dataStorePackages/vistapp-abrir/`): una tarjeta con «Abrir panel» que, al tocarla, abre la pantalla de inicio. Se despliega con la skill (`npm run deploy:hosted` copia la carpeta `dataStorePackages` y declara las interfaces Data Store en `skill.json`).
+
+- **Añadirlo en el Echo:** en la pantalla de inicio, accesos directos a widgets → galería → «Mi VistApp». Con la skill en modo desarrollo también se instala desde la consola: **Build → Multimodal Responses → Widget → vistapp-abrir → Install**, elige el Echo y **Send to Device**.
+- **Idioma:** el manifiesto del paquete tiene que listar `es-ES` en `publishingInformation.locales`; con solo `en-US` el widget no aparece en un Echo en español.
+- **Cambios de diseño:** edita `documents/document.json` en el repo y vuelve a desplegar, nunca solo en la consola (el siguiente despliegue lo pisaría). Usa `background`, no `backgroundColor` (obsoleto desde APL 2023.3).
+
 ## Si algo no va
 
 | Qué pasa | Dónde mirar |
