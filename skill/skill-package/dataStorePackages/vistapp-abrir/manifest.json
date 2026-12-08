@@ -1,0 +1,38 @@
+{
+  "manifest": {
+    "id": "vistapp-abrir",
+    "version": "1.0.0",
+    "presentationDefinitions": [
+      {
+        "url": "presentations/default.tpl"
+      }
+    ],
+    "appliesTo": "${viewport.mode == 'HUB' && location == 'FAVORITE'}"
+  },
+  "packageVersion": "1.0",
+  "packageType": "APL_PACKAGE",
+  "publishingInformation": {
+    "schemaVersion": "1.0",
+    "locales": {
+      "es-ES": [
+        {
+          "targetViewport": "WIDGET_M",
+          "metadata": {
+            "name": "Mi VistApp",
+            "description": "Abre el panel de Mi VistApp",
+            "keywords": [
+              "panel",
+              "tablero",
+              "agenda",
+              "tiempo"
+            ],
+            "iconUri": "https://d3ozx4qyxcxwzd.cloudfront.net/default_icon.png",
+            "previews": [
+              "https://d3ozx4qyxcxwzd.cloudfront.net/default_preview.png"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
