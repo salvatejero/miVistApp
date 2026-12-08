@@ -11,7 +11,8 @@ const CLIENT_ID = '7sc1qltkqobo3ddqsk4542dg2h';
 export interface StoveStatus {
   on: boolean;
   standby: boolean;
-  roomTemperature: number;
+  /** Ausente si la estufa no la detecta (`is_temperature_not_detectable`: el mando no la manda). */
+  roomTemperature?: number;
   targetTemperature: number;
   powerLevel: number;
   pelletLow: boolean;
@@ -85,17 +86,18 @@ export class Edilkamin {
   async status(): Promise<StoveStatus> {
     const info = (await this.call('GET', `device/${this.mac}/info`)) as Info;
     const power = info.status?.commands?.power;
-    const room = info.status?.temperatures?.enviroment;
-    if (typeof power !== 'boolean' || typeof room !== 'number') throw new SourceError('Respuesta de la estufa inesperada');
+    // Sin mando, «enviroment» llega a 0 y la estufa avisa con este flag; «board» es la placa, no la sala.
+    const room = info.status?.flags?.is_temperature_not_detectable === true ? undefined : info.status?.temperatures?.enviroment;
+    if (typeof power !== 'boolean') throw new SourceError('Respuesta de la estufa inesperada');
     return {
       on: power,
       standby: info.nvm?.user_parameters?.is_standby_active === true,
-      roomTemperature: room,
+      ...(typeof room === 'number' ? { roomTemperature: room } : {}),
       targetTemperature: info.nvm?.user_parameters?.enviroment_1_temperature ?? 0,
       powerLevel: info.status?.state?.actual_power ?? 0,
       pelletLow: info.status?.flags?.is_pellet_in_reserve === true,
       alarm: info.status?.state?.alarm_type ?? 0,
-      fans: Array.from({ length: Math.min(MAX_FANS, Math.max(0, info.nvm?.installer_parameters?.fans_number ?? 0)) }, (_, i) => info.status?.fans?.[`fan_${i + 1}_speed`] ?? 0),
+      fans: Array.from({ length: Math.min(MAX_FANS, Math.max(0, info.nvm?.installer_parameters?.fans_number ?? 0)) }, (_, i) => fanSpeed(info, i + 1)),
       offTimer: info.status?.flags?.is_easytimer_active === true ? Math.max(0, info.status?.easytimer?.time ?? 0) : 0,
     };
   }
@@ -152,13 +154,21 @@ interface Info {
     commands?: { power?: boolean };
     temperatures?: { enviroment?: number };
     state?: { actual_power?: number; alarm_type?: number };
-    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean };
+    flags?: { is_pellet_in_reserve?: boolean; is_easytimer_active?: boolean; is_temperature_not_detectable?: boolean };
     easytimer?: { time?: number };
     fans?: Record<string, number | undefined>;
   };
   nvm?: {
-    installer_parameters?: { fans_number?: number }; user_parameters?: { enviroment_1_temperature?: number; is_standby_active?: boolean } };
+    installer_parameters?: { fans_number?: number };
+    user_parameters?: { enviroment_1_temperature?: number; is_standby_active?: boolean } & Record<string, number | boolean | undefined>;
+  };
 }
+
+/** La consigna (`fan_N_ventilation`), como edilkamin.js; `status.fans` es la velocidad real y no refleja lo pedido. */
+const fanSpeed = (info: Info, id: number): number => {
+  const set = info.nvm?.user_parameters?.[`fan_${id}_ventilation`];
+  return typeof set === 'number' ? set : (info.status?.fans?.[`fan_${id}_speed`] ?? 0);
+};
 
 /** «Alarma A03». */
 /** «Se apaga en 1 h 30 min». */

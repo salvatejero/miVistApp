@@ -98,6 +98,18 @@ describe('Edilkamin', () => {
     expect(JSON.parse(fetchFn.calls[3]!.body!)).toEqual({ mac_address: MAC, name: 'easytimer', value: 90 });
   });
 
+  it('lee la consigna de los ventiladores y omite la sala si la estufa no la detecta', async () => {
+    const status = (patch: (i: typeof INFO) => void) => new Edilkamin(scripted({ body: withInfo(patch) }), auth(), MAC).status();
+    const s = await status((i) => {
+      Object.assign(i.nvm.user_parameters, { fan_1_ventilation: 5, fan_2_ventilation: 2 });
+      Object.assign(i.status.flags, { is_temperature_not_detectable: true });
+      Object.assign(i.status.temperatures, { enviroment: 0, board: 31.4 });
+    });
+    expect(s).toMatchObject({ fans: [5, 2] });
+    expect(s.roomTemperature).toBeUndefined();
+    expect(await status(() => {})).toMatchObject({ roomTemperature: 19.5 });
+  });
+
   it('renueva la sesión y reintenta una vez tras un 401', async () => {
     const fetchFn = scripted({ status: 401 }, { body: INFO });
     const session = auth();

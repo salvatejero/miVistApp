@@ -22,7 +22,7 @@
     },
     "roomTemperature": {
       "type": "number",
-      "description": "Temperatura de la sala en °C (la mide el mando de la estufa)."
+      "description": "Temperatura de la sala en °C (la mide el mando de la estufa). Ausente si la estufa no la detecta."
     },
     "targetTemperature": {
       "type": "integer",
@@ -112,7 +112,6 @@
     "required": [
       "on",
       "stateLabel",
-      "roomTemperature",
       "targetTemperature",
       "minTarget",
       "maxTarget",
