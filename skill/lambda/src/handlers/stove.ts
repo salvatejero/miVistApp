@@ -1,5 +1,5 @@
 import type { HandlerInput, RequestHandler } from 'ask-sdk-core';
-import { getSlotValue } from 'ask-sdk-core';
+import { getSlot, getSlotValue } from 'ask-sdk-core';
 import { respondWithScreen } from '../apl/respond';
 import type { DashboardData, DashboardDataFactory } from '../services/dashboard';
 import { isIntent, isUserEvent, userEventArguments } from './util';
@@ -22,10 +22,11 @@ async function actAndRespond(handlerInput: HandlerInput, data: DashboardData, ac
 /**
  * Botones de Chimenea: `stove.power` con true/false, `stove.target` con los °C enteros y
  * `stove.fan` con el id del ventilador y su velocidad, y `stove.timer` con los minutos del apagado (0 lo quita).
+ * `stove.auto` y `stove.standby` con true/false, y `stove.standbyMinutes` con los minutos de espera.
  * Encender ya viene confirmado desde la pantalla. Argumentos inválidos: solo se repinta.
  */
 export const stoveHandler = (dataFor: DashboardDataFactory): RequestHandler => ({
-  canHandle: (handlerInput) => ['stove.power', 'stove.target', 'stove.fan', 'stove.timer'].some((name) => isUserEvent(handlerInput, name)),
+  canHandle: (handlerInput) => ['stove.power', 'stove.target', 'stove.fan', 'stove.timer', 'stove.auto', 'stove.standby', 'stove.standbyMinutes'].some((name) => isUserEvent(handlerInput, name)),
   handle: (handlerInput) => {
     const [name, value, speed] = userEventArguments(handlerInput) ?? [];
     const data = dataFor(handlerInput);
@@ -38,7 +39,13 @@ export const stoveHandler = (dataFor: DashboardDataFactory): RequestHandler => (
             ? () => data.setStoveFan(value as number, speed as number)
             : name === 'stove.timer' && Number.isInteger(value)
               ? () => data.setStoveOffTimer(value as number)
-              : null;
+              : name === 'stove.auto' && typeof value === 'boolean'
+                ? () => data.setStoveMode({ auto: value })
+                : name === 'stove.standby' && typeof value === 'boolean'
+                  ? () => data.setStoveMode({ standby: value })
+                  : name === 'stove.standbyMinutes' && Number.isInteger(value)
+                    ? () => data.setStoveMode({ standbyMinutes: value as number })
+                    : null;
     return actAndRespond(handlerInput, data, action);
   },
 });
@@ -52,5 +59,26 @@ export const stoveTargetIntentHandler = (dataFor: DashboardDataFactory): Request
     const data = dataFor(handlerInput);
     if (!/^\d{1,2}$/.test(value)) return actAndRespond(handlerInput, data, null, 'No he entendido la temperatura.');
     return actAndRespond(handlerInput, data, () => data.setStoveTarget(celsius), `Chimenea a ${celsius} grados.`);
+  },
+});
+
+const slotId = (handlerInput: HandlerInput, name: string): string | undefined =>
+  getSlot(handlerInput.requestEnvelope, name)?.resolutions?.resolutionsPerAuthority?.find((r) => r.status.code === 'ER_SUCCESS_MATCH')?.values[0]
+    ?.value.id;
+
+/** "Activa el standby de la chimenea", "quita el modo automático". Activar el StandBy activa también AUTO. */
+export const stoveModeIntentHandler = (dataFor: DashboardDataFactory): RequestHandler => ({
+  canHandle: (handlerInput) => isIntent(handlerInput, 'StoveModeIntent'),
+  handle: (handlerInput) => {
+    const action = slotId(handlerInput, 'accion');
+    const mode = slotId(handlerInput, 'modo');
+    const data = dataFor(handlerInput);
+    if ((action !== 'on' && action !== 'off') || (mode !== 'standby' && mode !== 'auto')) {
+      return actAndRespond(handlerInput, data, null, 'No he entendido qué modo de la chimenea quieres cambiar.');
+    }
+    const on = action === 'on';
+    const speech =
+      mode === 'standby' ? (on ? 'StandBy de la chimenea activado.' : 'StandBy de la chimenea desactivado.') : on ? 'Chimenea en automático.' : 'Chimenea en manual.';
+    return actAndRespond(handlerInput, data, () => data.setStoveMode(mode === 'standby' ? { standby: on } : { auto: on }), speech);
   },
 });

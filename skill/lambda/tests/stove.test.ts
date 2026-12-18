@@ -1,6 +1,6 @@
 import type { interfaces, ResponseEnvelope } from 'ask-sdk-model';
 import { describe, expect, it, vi } from 'vitest';
-import type { DashboardData, StoveScreen } from '../src/contracts';
+import type { DashboardData, StoveMode, StoveScreen } from '../src/contracts';
 import { MockDashboardData } from '../src/services/mock';
 import { MemoryCacheStore } from '../src/services/vps/cache-store';
 import { CachedDashboardData } from '../src/services/vps/cached';
@@ -22,6 +22,7 @@ function spied() {
     setStoveTarget: vi.fn((c: number) => mock.setStoveTarget(c)),
     setStoveFan: vi.fn((f: number, sp: number) => mock.setStoveFan(f, sp)),
     setStoveOffTimer: vi.fn((m: number) => mock.setStoveOffTimer(m)),
+    setStoveMode: vi.fn((m: StoveMode) => mock.setStoveMode(m)),
   });
   return { data, skill: buildSkill(() => data) };
 }
@@ -36,6 +37,9 @@ describe('chimenea: handler', () => {
     [['stove.fan', 2, 4, 'chimenea'], 'setStoveFan', [2, 4]],
     [['stove.timer', 90, 'chimenea'], 'setStoveOffTimer', [90]],
     [['stove.timer', 0, 'chimenea'], 'setStoveOffTimer', [0]],
+    [['stove.auto', true, 'chimenea'], 'setStoveMode', [{ auto: true }]],
+    [['stove.standby', false, 'chimenea'], 'setStoveMode', [{ standby: false }]],
+    [['stove.standbyMinutes', 15, 'chimenea'], 'setStoveMode', [{ standbyMinutes: 15 }]],
   ] as const)('%j llama a %s(%j) y repinta Chimenea', async (event, method, args) => {
     const { data, skill } = spied();
     const envelope = await tap(skill, [...event]);
@@ -54,6 +58,9 @@ describe('chimenea: handler', () => {
     [['stove.fan', 1]],
     [['stove.timer', '30', 'chimenea']],
     [['stove.timer', 1.5, 'chimenea']],
+    [['stove.auto', 'true', 'chimenea']],
+    [['stove.standby', 1, 'chimenea']],
+    [['stove.standbyMinutes', 7.5, 'chimenea']],
   ])('ignora argumentos inválidos %j', async (event) => {
     const { data, skill } = spied();
     const envelope = await tap(skill, event);
@@ -61,6 +68,7 @@ describe('chimenea: handler', () => {
     expect(data.setStoveTarget).not.toHaveBeenCalled();
     expect(data.setStoveFan).not.toHaveBeenCalled();
     expect(data.setStoveOffTimer).not.toHaveBeenCalled();
+    expect(data.setStoveMode).not.toHaveBeenCalled();
     expect(envelope.response.outputSpeech).toBeUndefined();
   });
 
@@ -102,6 +110,34 @@ describe('chimenea: voz', () => {
     expect((stoveOf(envelope) as OkStove).targetTemperature).toBe(23);
   });
 
+  const mode = (accion: string | null, modo: string | null) =>
+    requestEnvelope('IntentRequest', { intent: 'StoveModeIntent', slots: { accion, modo } });
+
+  it.each([
+    ['on', 'standby', { standby: true }, 'StandBy de la chimenea activado'],
+    ['off', 'standby', { standby: false }, 'StandBy de la chimenea desactivado'],
+    ['on', 'auto', { auto: true }, 'automático'],
+    ['off', 'auto', { auto: false }, 'manual'],
+  ])('"%s %s" llama a setStoveMode(%j)', async (accion, modo, expected, said) => {
+    const { data, skill } = spied();
+    const envelope = await skill.invoke(mode(accion, modo));
+    expect(data.setStoveMode).toHaveBeenCalledWith(expected);
+    expect(speech(envelope)).toContain(said);
+    expect(contractErrors('stove', stoveOf(envelope))).toEqual([]);
+  });
+
+  it('activar el StandBy por voz deja también AUTO', async () => {
+    const { skill } = spied();
+    const envelope = await skill.invoke(mode('on', 'standby'));
+    expect(stoveOf(envelope)).toMatchObject({ auto: true, standbyEnabled: true });
+  });
+
+  it('no actúa si no entiende el modo', async () => {
+    const { data, skill } = spied();
+    expect(speech(await skill.invoke(mode('on', null)))).toContain('No he entendido');
+    expect(data.setStoveMode).not.toHaveBeenCalled();
+  });
+
   it('no actúa si no entiende la temperatura', async () => {
     const { data, skill } = spied();
     expect(speech(await skill.invoke(target(null)))).toContain('No he entendido');
@@ -121,6 +157,17 @@ describe('chimenea: fuentes de datos', () => {
     await mock.setStoveTarget(0);
     stove = (await mock.getStove()) as OkStove;
     expect(stove).toMatchObject({ on: true, stateLabel: 'Encendida · potencia 3', targetTemperature: stove.minTarget });
+    expect(contractErrors('stove', stove)).toEqual([]);
+  });
+
+  it('el mock cambia AUTO, el StandBy y sus minutos dentro de su rango', async () => {
+    const mock = new MockDashboardData({ stoveState: {} });
+    await mock.setStoveMode({ auto: false });
+    expect(await mock.getStove()).toMatchObject({ auto: false, standbyEnabled: false });
+    await mock.setStoveMode({ standby: true, standbyMinutes: 999 });
+    const stove = (await mock.getStove()) as OkStove;
+    expect(stove).toMatchObject({ auto: true, standbyEnabled: true, standbyMinutes: stove.maxStandbyMinutes });
+    await expect(mock.setStoveMode({ auto: false, standby: true })).rejects.toThrow();
     expect(contractErrors('stove', stove)).toEqual([]);
   });
 
@@ -155,12 +202,14 @@ describe('chimenea: fuentes de datos', () => {
     await client.setStoveTarget(21);
     await client.setStoveFan(2, 4);
     await client.setStoveOffTimer(60);
+    await client.setStoveMode({ standby: true });
     expect(calls.map(([url, init]) => [url, init?.method, init?.body])).toEqual([
       ['https://vps.example.com/v1/stove', undefined, undefined],
       ['https://vps.example.com/v1/stove/power', 'POST', '{"on":true}'],
       ['https://vps.example.com/v1/stove/target', 'POST', '{"celsius":21}'],
       ['https://vps.example.com/v1/stove/fan', 'POST', '{"fan":2,"speed":4}'],
       ['https://vps.example.com/v1/stove/timer', 'POST', '{"minutes":60}'],
+      ['https://vps.example.com/v1/stove/mode', 'POST', '{"standby":true}'],
     ]);
   });
 

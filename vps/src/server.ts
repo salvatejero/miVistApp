@@ -36,6 +36,7 @@ async function readJson(request: IncomingMessage): Promise<Record<string, unknow
  *   POST /v1/house/toggle {"id": "..."} · /v1/house/all-off
  *   GET  /v1/stove · POST /v1/stove/power {"on": boolean} · /v1/stove/target {"celsius": integer} · /v1/stove/fan {"fan": 1-3, "speed": integer}
  *        /v1/stove/timer {"minutes": integer, 0 lo quita}
+ *        /v1/stove/mode {"auto"?: boolean, "standby"?: boolean, "standbyMinutes"?: integer}
  */
 export function createApi(dashboard: DashboardData, apiKey: string) {
   return createServer(async (request, response) => {
@@ -92,6 +93,17 @@ export function createApi(dashboard: DashboardData, apiKey: string) {
           const { minutes } = await readJson(request);
           if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 0) return send(response, 400, { error: 'minutes' });
           await dashboard.setStoveOffTimer(minutes);
+          return send(response, 200, { ok: true });
+        }
+        case 'POST /v1/stove/mode': {
+          const { auto, standby, standbyMinutes } = await readJson(request);
+          if (auto !== undefined && typeof auto !== 'boolean') return send(response, 400, { error: 'auto' });
+          if (standby !== undefined && typeof standby !== 'boolean') return send(response, 400, { error: 'standby' });
+          if (standbyMinutes !== undefined && (typeof standbyMinutes !== 'number' || !Number.isInteger(standbyMinutes))) {
+            return send(response, 400, { error: 'standbyMinutes' });
+          }
+          if (auto === false && standby === true) return send(response, 400, { error: 'standby' });
+          await dashboard.setStoveMode({ auto, standby, standbyMinutes });
           return send(response, 200, { ok: true });
         }
         default:

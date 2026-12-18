@@ -8,6 +8,11 @@
   "maxTarget": 26,
   "powerLevel": 3,
   "pelletLow": false,
+  "auto": true,
+  "standbyEnabled": true,
+  "standbyMinutes": 10,
+  "minStandbyMinutes": 5,
+  "maxStandbyMinutes": 60,
   "fans": [
     {
       "id": 1,
