@@ -5,6 +5,7 @@ import type {
   Device,
   HomeScreen,
   HouseScreen,
+  StoveMode,
   StoveScreen,
   WeatherScreen,
 } from '../../contracts';
@@ -41,6 +42,9 @@ export interface MockStoveState {
   fans?: Record<string, number>;
   /** Minutos del apagado programado; 0 o ausente = sin programar. */
   offTimer?: number;
+  auto?: boolean;
+  standby?: boolean;
+  standbyMinutes?: number;
 }
 
 export interface MockOptions {
@@ -125,6 +129,9 @@ export class MockDashboardData implements DashboardData {
       on,
       stateLabel: on ? `Encendida · potencia ${stove.powerLevel}` : 'Apagada',
       targetTemperature: this.stoveState.target ?? stove.targetTemperature,
+      auto: this.stoveState.auto ?? stove.auto,
+      standbyEnabled: this.stoveState.standby ?? stove.standbyEnabled,
+      standbyMinutes: this.stoveState.standbyMinutes ?? stove.standbyMinutes,
       ...(on && this.stoveState.offTimer ? { offTimerLabel: `Se apaga en ${this.stoveState.offTimer} min` } : {}),
       fans: stove.fans.map((fan) => {
         const speed = this.stoveState.fans?.[fan.id] ?? fan.speed;
@@ -153,6 +160,17 @@ export class MockDashboardData implements DashboardData {
   setStoveOffTimer(minutes: number): Promise<void> {
     this.stoveState.offTimer = Math.min(720, Math.max(0, Math.round(minutes)));
     return Promise.resolve();
+  }
+
+  async setStoveMode({ auto, standby, standbyMinutes }: StoveMode): Promise<void> {
+    const stove = await this.getStove();
+    if (stove.status !== 'ok') return;
+    if (auto === false && standby === true) throw new Error('El StandBy exige AUTO');
+    if (standbyMinutes !== undefined) {
+      this.stoveState.standbyMinutes = Math.min(stove.maxStandbyMinutes, Math.max(stove.minStandbyMinutes, Math.round(standbyMinutes)));
+    }
+    if (auto !== undefined || standby === true) this.stoveState.auto = auto ?? true;
+    if (standby !== undefined || auto === false) this.stoveState.standby = standby ?? false;
   }
 
   private devices(): Device[] {

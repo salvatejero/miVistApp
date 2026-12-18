@@ -167,6 +167,32 @@
                                     "backgroundColor": "${stove.on && data <= stove.powerLevel ? @colorAccent : @colorBorder}"
                                   }
                                 ]
+                              },
+                              {
+                                "type": "Container",
+                                "grow": 1
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "${stove.auto ? 'Quitar el modo automático' : 'Poner la chimenea en automático'}",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.auto",
+                                      "${!stove.auto}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "Auto",
+                                  "accent": "${stove.auto}",
+                                  "size": "@stoveFanButton"
+                                },
+                                "spacing": "@gapMedium"
                               }
                             ]
                           },
@@ -543,6 +569,117 @@
                                     "spacing": "@gapMedium"
                                   }
                                 ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "Container",
+                            "direction": "row",
+                            "alignItems": "center",
+                            "height": "@stoveFanButton",
+                            "spacing": "@gapMedium",
+                            "items": [
+                              {
+                                "type": "Container",
+                                "width": 0,
+                                "grow": 1,
+                                "items": [
+                                  {
+                                    "type": "Text",
+                                    "style": "textoSecundario",
+                                    "text": "StandBy",
+                                    "fontSize": "@textCardTitle",
+                                    "maxLines": 1
+                                  },
+                                  {
+                                    "type": "Text",
+                                    "style": "texto",
+                                    "text": "${stove.standbyEnabled ? 'Espera ' + stove.standbyMinutes + ' min' : 'Desactivado'}",
+                                    "fontSize": "@textWeekTemp",
+                                    "fontWeight": "800",
+                                    "maxLines": 1
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "Menos espera de StandBy",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.standbyMinutes",
+                                      "${stove.standbyMinutes - 5}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "−",
+                                  "accent": false,
+                                  "size": "@stoveFanButton",
+                                  "big": true,
+                                  "width": "@stoveFanButton",
+                                  "paddingLeft": 0,
+                                  "paddingRight": 0
+                                },
+                                "disabled": "${stove.standbyMinutes <= stove.minStandbyMinutes}",
+                                "opacity": "${stove.standbyMinutes <= stove.minStandbyMinutes ? 0.35 : 1}",
+                                "display": "${stove.standbyEnabled ? 'normal' : 'none'}",
+                                "spacing": "@gapMedium"
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "Más espera de StandBy",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.standbyMinutes",
+                                      "${stove.standbyMinutes + 5}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "+",
+                                  "accent": false,
+                                  "size": "@stoveFanButton",
+                                  "big": true,
+                                  "width": "@stoveFanButton",
+                                  "paddingLeft": 0,
+                                  "paddingRight": 0
+                                },
+                                "disabled": "${stove.standbyMinutes >= stove.maxStandbyMinutes}",
+                                "opacity": "${stove.standbyMinutes >= stove.maxStandbyMinutes ? 0.35 : 1}",
+                                "display": "${stove.standbyEnabled ? 'normal' : 'none'}",
+                                "spacing": "@gapMedium"
+                              },
+                              {
+                                "type": "TouchWrapper",
+                                "role": "button",
+                                "accessibilityLabel": "${stove.standbyEnabled ? 'Quitar el StandBy' : 'Activar el StandBy'}",
+                                "onPress": [
+                                  {
+                                    "type": "SendEvent",
+                                    "arguments": [
+                                      "stove.standby",
+                                      "${!stove.standbyEnabled}",
+                                      "chimenea"
+                                    ]
+                                  }
+                                ],
+                                "item": {
+                                  "type": "BotonGrande",
+                                  "label": "${stove.standbyEnabled ? 'Quitar' : 'Activar'}",
+                                  "accent": false,
+                                  "size": "@stoveFanButton"
+                                },
+                                "spacing": "@gapMedium"
                               }
                             ]
                           },

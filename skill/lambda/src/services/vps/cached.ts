@@ -1,4 +1,4 @@
-import type { AgendaItem, CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveScreen, WeatherScreen } from '../../contracts';
+import type { AgendaItem, CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveMode, StoveScreen, WeatherScreen } from '../../contracts';
 import { longDateLabel } from '../../../../../lib/labels';
 import { hhmm, sameDay, within, zoned } from '../../../../../lib/time';
 import type { Cached, CacheStore } from './cache-store';
@@ -180,5 +180,9 @@ export class CachedDashboardData implements DashboardData {
 
   setStoveOffTimer(minutes: number): Promise<void> {
     return this.remote.setStoveOffTimer(minutes);
+  }
+
+  setStoveMode(mode: StoveMode): Promise<void> {
+    return this.remote.setStoveMode(mode);
   }
 }

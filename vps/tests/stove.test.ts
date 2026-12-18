@@ -61,6 +61,9 @@ describe('Edilkamin', () => {
     expect(await stove.status()).toEqual({
       on: true,
       standby: false,
+      auto: false,
+      standbyEnabled: false,
+      standbyMinutes: 0,
       roomTemperature: 19.5,
       targetTemperature: 21,
       powerLevel: 3,
@@ -91,11 +94,17 @@ describe('Edilkamin', () => {
     await stove.setTarget(22);
     await stove.setFan(2, 4);
     await stove.setOffTimer(90);
+    await stove.setAuto(true);
+    await stove.setStandby(false);
+    await stove.setStandbyMinutes(10);
     expect(fetchFn.calls[0]).toMatchObject({ method: 'PUT', url: 'https://the-mind-api.edilkamin.com/mqtt/command', auth: 'Bearer id-viejo' });
     expect(JSON.parse(fetchFn.calls[0]!.body!)).toEqual({ mac_address: MAC, name: 'power', value: 0 });
     expect(JSON.parse(fetchFn.calls[1]!.body!)).toEqual({ mac_address: MAC, name: 'enviroment_1_temperature', value: 22 });
     expect(JSON.parse(fetchFn.calls[2]!.body!)).toEqual({ mac_address: MAC, name: 'fan_2_speed', value: 4 });
     expect(JSON.parse(fetchFn.calls[3]!.body!)).toEqual({ mac_address: MAC, name: 'easytimer', value: 90 });
+    expect(JSON.parse(fetchFn.calls[4]!.body!)).toEqual({ mac_address: MAC, name: 'auto_mode', value: true });
+    expect(JSON.parse(fetchFn.calls[5]!.body!)).toEqual({ mac_address: MAC, name: 'standby_mode', value: false });
+    expect(JSON.parse(fetchFn.calls[6]!.body!)).toEqual({ mac_address: MAC, name: 'standby_time', value: 600 });
   });
 
   it('lee la consigna de los ventiladores y omite la sala si la estufa no la detecta', async () => {
@@ -133,7 +142,18 @@ describe('Chimenea en el dashboard', () => {
     const label = async (patch: (i: typeof INFO) => void) =>
       dashboard(new Edilkamin(scripted({ body: withInfo(patch) }), auth(), MAC)).getStove();
     expect(await label((i) => (i.status.commands.power = false))).toMatchObject({ stateLabel: 'Apagada' });
-    expect(await label((i) => (i.nvm.user_parameters.is_standby_active = true))).toMatchObject({ stateLabel: 'En StandBy' });
+    const standby = (phase: number, stoveState: number, enabled = true) =>
+      label((i) => {
+        Object.assign(i.nvm.user_parameters, { is_standby_active: enabled, is_auto: true, standby_waiting_time: 600, operational_phase_saved: phase });
+        Object.assign(i.status.state, { operational_phase: 2, stove_state: stoveState });
+      });
+    // Volcados reales: `status.state` se queda en 2/6; la fase buena es `operational_phase_saved`.
+    expect(await standby(2, 6)).toMatchObject({ stateLabel: 'Encendida · potencia 3', auto: true, standbyEnabled: true, standbyMinutes: 10 });
+    expect(await standby(4, 6)).toMatchObject({ stateLabel: 'En StandBy' });
+    expect(await standby(0, 6)).toMatchObject({ stateLabel: 'En StandBy' });
+    expect(await standby(2, 1)).toMatchObject({ stateLabel: 'En StandBy' });
+    expect(await standby(0, 6, false)).toMatchObject({ stateLabel: 'Encendida · potencia 3' });
+    expect(contractErrors('stove', await standby(0, 6))).toEqual([]);
     const alarm = await label((i) => {
       i.status.state.alarm_type = 3;
       i.status.flags.is_pellet_in_reserve = true;
@@ -207,6 +227,24 @@ describe('Chimenea en el dashboard', () => {
     expect(fetchFn.calls.map((c) => JSON.parse(c.body!).value)).toEqual([720, 0, 30]);
   });
 
+  it('cambia AUTO y el StandBy, activa AUTO antes si hace falta y limita los minutos', async () => {
+    const fetchFn = scripted({ body: INFO });
+    const data = dashboard(new Edilkamin(fetchFn, auth(), MAC));
+    await data.setStoveMode({ standby: true, standbyMinutes: 999 });
+    await data.setStoveMode({ auto: false });
+    await data.setStoveMode({ standbyMinutes: 1 });
+    const commands = fetchFn.calls.filter((c) => c.method === 'PUT').map((c) => JSON.parse(c.body!) as { name: string; value: unknown });
+    expect(commands.map(({ name, value }) => [name, value])).toEqual([
+      ['standby_time', 3600],
+      ['auto_mode', true],
+      ['standby_mode', true],
+      ['auto_mode', false],
+      ['standby_mode', false],
+      ['standby_time', 300],
+    ]);
+    await expect(data.setStoveMode({ auto: false, standby: true })).rejects.toThrow();
+  });
+
   it('sin fuente, las órdenes fallan', async () => {
     await expect(dashboard(undefined).setStovePower(true)).rejects.toThrow();
     await expect(dashboard(undefined).setStoveTarget(20)).rejects.toThrow();
@@ -216,7 +254,7 @@ describe('Chimenea en el dashboard', () => {
 describe('rutas de la chimenea', () => {
   const KEY = 'k'.repeat(40);
   it('sirve, ordena y valida', async () => {
-    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined), setStoveOffTimer: vi.fn(async () => undefined) };
+    const data = { getStove: vi.fn(async () => ({ status: 'empty', message: 'x' })), setStovePower: vi.fn(async () => undefined), setStoveTarget: vi.fn(async () => undefined), setStoveFan: vi.fn(async () => undefined), setStoveOffTimer: vi.fn(async () => undefined), setStoveMode: vi.fn(async () => undefined) };
     const server = createApi(data as never, KEY);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -239,6 +277,11 @@ describe('rutas de la chimenea', () => {
     expect(data.setStoveOffTimer).toHaveBeenCalledWith(90);
     for (const body of [{ minutes: -30 }, { minutes: 1.5 }, { minutes: '30' }, {}]) {
       expect((await call('/v1/stove/timer', 'POST', body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await call('/v1/stove/mode', 'POST', { standby: true, standbyMinutes: 10 })).status).toBe(200);
+    expect(data.setStoveMode).toHaveBeenCalledWith({ standby: true, standbyMinutes: 10 });
+    for (const body of [{ auto: 'si' }, { standby: 1 }, { standbyMinutes: 1.5 }, { standbyMinutes: '10' }, { auto: false, standby: true }]) {
+      expect((await call('/v1/stove/mode', 'POST', body)).status, JSON.stringify(body)).toBe(400);
     }
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });

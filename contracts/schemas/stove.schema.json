@@ -43,6 +43,27 @@
       "type": "boolean",
       "description": "Pellet en reserva."
     },
+    "auto": {
+      "type": "boolean",
+      "description": "Modo AUTO: la estufa ajusta la potencia según la sala."
+    },
+    "standbyEnabled": {
+      "type": "boolean",
+      "description": "Función StandBy activada: con AUTO, se apaga al pasar el objetivo y vuelve a encender al bajar."
+    },
+    "standbyMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Minutos que espera por encima del objetivo antes de apagarse."
+    },
+    "minStandbyMinutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maxStandbyMinutes": {
+      "type": "integer",
+      "minimum": 1
+    },
     "alarmLabel": {
       "type": "string",
       "minLength": 1,
@@ -117,7 +138,12 @@
       "maxTarget",
       "powerLevel",
       "pelletLow",
-      "fans"
+      "fans",
+      "auto",
+      "standbyEnabled",
+      "standbyMinutes",
+      "minStandbyMinutes",
+      "maxStandbyMinutes"
     ]
   },
   "unevaluatedProperties": false
