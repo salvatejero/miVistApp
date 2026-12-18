@@ -35,6 +35,19 @@
             "baja la chimenea a {temperatura} grados",
             "chimenea a {temperatura} grados"
           ]
+        },
+        {
+          "name": "StoveModeIntent",
+          "slots": [
+            { "name": "accion", "type": "ACCION_MODO" },
+            { "name": "modo", "type": "MODO_ESTUFA" }
+          ],
+          "samples": [
+            "{accion} el {modo} de la chimenea",
+            "{accion} el {modo} de la estufa",
+            "{accion} el modo {modo} de la chimenea",
+            "{accion} el modo {modo}"
+          ]
         }
       ],
       "types": [
@@ -46,6 +59,20 @@
             { "id": "tiempo", "name": { "value": "tiempo", "synonyms": ["el tiempo", "la previsión", "el clima", "el pronóstico", "la lluvia"] } },
             { "id": "casa", "name": { "value": "casa", "synonyms": ["la casa", "mi casa", "los dispositivos", "las luces", "la domótica"] } },
             { "id": "chimenea", "name": { "value": "chimenea", "synonyms": ["la chimenea", "la estufa", "el fuego"] } }
+          ]
+        },
+        {
+          "name": "ACCION_MODO",
+          "values": [
+            { "id": "on", "name": { "value": "activa", "synonyms": ["activar", "pon", "enciende", "conecta"] } },
+            { "id": "off", "name": { "value": "desactiva", "synonyms": ["desactivar", "quita", "apaga", "desconecta"] } }
+          ]
+        },
+        {
+          "name": "MODO_ESTUFA",
+          "values": [
+            { "id": "standby", "name": { "value": "standby", "synonyms": ["stand by", "estándbai", "modo espera", "reposo"] } },
+            { "id": "auto", "name": { "value": "automático", "synonyms": ["auto", "modo automático"] } }
           ]
         }
       ]

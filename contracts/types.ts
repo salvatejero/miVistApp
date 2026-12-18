@@ -137,6 +137,14 @@ export type StoveScreen = Section<{
   powerLevel: number;
   /** Pellet en reserva. */
   pelletLow: boolean;
+  /** Modo AUTO: la estufa ajusta la potencia según la sala. */
+  auto: boolean;
+  /** Función StandBy activada (exige AUTO): se apaga al pasar el objetivo y vuelve a encender al bajar. */
+  standbyEnabled: boolean;
+  /** Minutos que espera por encima del objetivo antes de apagarse, y sus límites para los botones −/+. */
+  standbyMinutes: number;
+  minStandbyMinutes: number;
+  maxStandbyMinutes: number;
   /** «Alarma A03»; sin alarma, ausente. */
   alarmLabel?: string;
   /** «Se apaga en 1 h 30 min»; sin apagado programado, ausente. */
@@ -144,6 +152,12 @@ export type StoveScreen = Section<{
   /** Ventiladores de la estufa; puede ir vacío. */
   fans: StoveFan[];
 }>;
+
+export interface StoveMode {
+  auto?: boolean;
+  standby?: boolean;
+  standbyMinutes?: number;
+}
 
 export interface StoveFan {
   /** 1–3, el número de ventilador de la estufa. */
@@ -180,4 +194,10 @@ export interface DashboardData {
   setStoveFan(fanId: number, speed: number): Promise<void>;
   /** Apaga la estufa dentro de `minutes`; 0 quita el apagado programado. Quien lo implementa lo limita a [0, 720]. */
   setStoveOffTimer(minutes: number): Promise<void>;
+  /**
+   * Cambia el modo AUTO, el StandBy o sus minutos de espera; lo que no venga no se toca. La estufa solo
+   * admite el StandBy en AUTO: activar el StandBy activa AUTO y quitar AUTO quita el StandBy. Quien lo
+   * implementa limita los minutos a [minStandbyMinutes, maxStandbyMinutes].
+   */
+  setStoveMode(mode: StoveMode): Promise<void>;
 }

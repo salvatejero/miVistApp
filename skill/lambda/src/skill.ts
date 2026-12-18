@@ -15,7 +15,7 @@ import { houseHandler } from './handlers/house';
 import { launchHandler } from './handlers/launch';
 import { navigationHandler } from './handlers/navigation';
 import { refreshHandler } from './handlers/refresh';
-import { stoveHandler, stoveTargetIntentHandler } from './handlers/stove';
+import { stoveHandler, stoveModeIntentHandler, stoveTargetIntentHandler } from './handlers/stove';
 import { isUserEvent, sessionAttributes } from './handlers/util';
 import { config } from './config';
 import type { DashboardDataFactory } from './services/dashboard';
@@ -62,6 +62,7 @@ export function buildSkill(dataFor: DashboardDataFactory = defaultFactory()): Sk
       houseHandler(dataFor),
       stoveHandler(dataFor),
       stoveTargetIntentHandler(dataFor),
+      stoveModeIntentHandler(dataFor),
       helpHandler,
       stopHandler,
       fallbackHandler,

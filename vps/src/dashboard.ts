@@ -6,6 +6,7 @@ import type {
   DepartureAlert,
   HomeScreen,
   HouseScreen,
+  StoveMode,
   StoveScreen,
   WeatherScreen,
 } from '../../contracts/types';
@@ -32,6 +33,8 @@ import { hoursFrom, rainOutlook, weekFrom } from './services/weather/open-meteo'
 
 /** Tope del apagado programado, en minutos (12 h). */
 const MAX_OFF_TIMER = 720;
+/** Límites de la espera del StandBy, en minutos; el mando de la estufa admite al menos 10 y 15. */
+const STANDBY_MINUTES = { min: 5, max: 60 };
 
 export interface Sources {
   weather?: OpenMeteo;
@@ -206,6 +209,11 @@ export class VpsDashboard implements DashboardData {
         maxTarget: this.config.stoveTarget.max,
         powerLevel: s.powerLevel,
         pelletLow: s.pelletLow,
+        auto: s.auto,
+        standbyEnabled: s.standbyEnabled,
+        standbyMinutes: s.standbyMinutes,
+        minStandbyMinutes: STANDBY_MINUTES.min,
+        maxStandbyMinutes: STANDBY_MINUTES.max,
         ...(s.alarm ? { alarmLabel: alarmLabel(s.alarm) } : {}),
         ...(s.on && s.offTimer ? { offTimerLabel: offTimerLabel(s.offTimer) } : {}),
         fans: s.fans.map((speed, i) => ({
@@ -247,6 +255,22 @@ export class VpsDashboard implements DashboardData {
   async setStoveOffTimer(minutes: number): Promise<void> {
     await this.requireStove().setOffTimer(Math.min(MAX_OFF_TIMER, Math.max(0, Math.round(minutes))));
     this.stoves.invalidate('stove');
+  }
+
+  async setStoveMode({ auto, standby, standbyMinutes }: StoveMode): Promise<void> {
+    if (auto === false && standby === true) throw new Error('El StandBy exige AUTO');
+    const stove = this.requireStove();
+    try {
+      if (standbyMinutes !== undefined) {
+        await stove.setStandbyMinutes(Math.min(STANDBY_MINUTES.max, Math.max(STANDBY_MINUTES.min, Math.round(standbyMinutes))));
+      }
+      // El StandBy solo funciona en AUTO: activarlo activa AUTO y quitar AUTO lo quita.
+      if (auto !== undefined || standby === true) await stove.setAuto(auto ?? true);
+      const standbyNow = standby ?? (auto === false ? false : undefined);
+      if (standbyNow !== undefined) await stove.setStandby(standbyNow);
+    } finally {
+      this.stoves.invalidate('stove');
+    }
   }
 
   private requireStove(): Edilkamin {

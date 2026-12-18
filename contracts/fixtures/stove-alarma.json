@@ -8,6 +8,11 @@
   "maxTarget": 26,
   "powerLevel": 1,
   "pelletLow": true,
+  "auto": true,
+  "standbyEnabled": true,
+  "standbyMinutes": 10,
+  "minStandbyMinutes": 5,
+  "maxStandbyMinutes": 60,
   "alarmLabel": "Alarma A03",
   "fans": [
     {

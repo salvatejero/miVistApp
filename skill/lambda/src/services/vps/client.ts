@@ -1,5 +1,5 @@
 import { nodeFetch } from './node-fetch';
-import type { CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveScreen, WeatherScreen } from '../../contracts';
+import type { CalendarScreen, DashboardData, HomeScreen, HouseScreen, StoveMode, StoveScreen, WeatherScreen } from '../../contracts';
 
 export class VpsError extends Error {
   override name = 'VpsError';
@@ -70,5 +70,9 @@ export class VpsClient implements DashboardData {
 
   async setStoveOffTimer(minutes: number): Promise<void> {
     await this.request('/v1/stove/timer', { method: 'POST', body: JSON.stringify({ minutes }) });
+  }
+
+  async setStoveMode(mode: StoveMode): Promise<void> {
+    await this.request('/v1/stove/mode', { method: 'POST', body: JSON.stringify(mode) });
   }
 }
