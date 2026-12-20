@@ -151,6 +151,19 @@
                 },
                 {
                   "type": "Container",
+                  "when": "${home.alerts.status == 'ok'}",
+                  "spacing": "@gapMedium",
+                  "data": "${home.alerts.items}",
+                  "items": [
+                    {
+                      "type": "BandaAviso",
+                      "warning": "${data}",
+                      "spacing": "@gapSmall"
+                    }
+                  ]
+                },
+                {
+                  "type": "Container",
                   "direction": "row",
                   "grow": 1,
                   "shrink": 1,

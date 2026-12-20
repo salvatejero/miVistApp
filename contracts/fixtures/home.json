@@ -115,5 +115,9 @@
       { "id": "persiana-salon", "name": "Persiana", "kind": "blind", "on": false, "stateLabel": "Cerrada" }
     ]
   },
-  "departureAlert": null
+  "departureAlert": null,
+  "alerts": {
+    "status": "ok",
+    "items": [{ "level": "orange", "title": "Aviso naranja · Viento", "timeLabel": "Hasta las 20:00" }]
+  }
 }
