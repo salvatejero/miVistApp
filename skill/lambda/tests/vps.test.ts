@@ -90,7 +90,7 @@ describe('caché de la skill', () => {
     await data.getWeather();
     state.down = true;
     now = SAVED + 26 * 3_600_000;
-    expect(await data.getWeather()).toMatchObject({ notice: 'Sin conexión · actualizado el 15/10 a las 08:30' });
+    expect(await data.getWeather()).toMatchObject({ notice: 'Sin conexión · actualizado el 15/10 a las 08:30', alerts: { status: 'empty' } });
   });
 
   it('sin nada guardado, cada bloque dice que no hay conexión', async () => {
