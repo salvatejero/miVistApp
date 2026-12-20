@@ -17,6 +17,11 @@
     "headline": "Servidor: web ejemplo caída · 81 °C",
     "problems": ["web ejemplo caída", "81 °C"],
     "metricsLabel": "58 °C · Carga 12 % · Memoria 41 % · Disco 41 % · Encendido 12 d",
-    "sitesLabel": "Webs: 2 activas"
+    "sitesLabel": "Webs: 2 activas",
+    "bots": {
+      "summary": "Bots IA · ayer 22 · 7 días 88",
+      "byBot": "Amazonbot 41 · GPTBot 21 · ClaudeBot 7",
+      "bySite": "ejemplo.test 12 · otra.test 5"
+    }
   }
 }

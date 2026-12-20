@@ -4,7 +4,7 @@ import { VpsDashboard } from '../src/dashboard';
 import { loadConfig } from '../src/config';
 import { MockHouse } from '../src/services/home/mock-house';
 import type { SystemReader } from '../src/services/system/status';
-import { DEFAULT_LIMITS, memAvailable, parseSites, SystemStatus } from '../src/services/system/status';
+import { botsLabels, DEFAULT_LIMITS, memAvailable, parseSites, SystemStatus } from '../src/services/system/status';
 import { fakeFetch, testConfig } from './helpers';
 
 const reader = (overrides: Partial<SystemReader> = {}): SystemReader => ({
@@ -15,6 +15,7 @@ const reader = (overrides: Partial<SystemReader> = {}): SystemReader => ({
   freeMemory: async () => 600,
   uptime: () => 12 * 86400 + 5,
   disk: async () => ({ total: 100, free: 59 }),
+  readText: async () => undefined,
   ...overrides,
 });
 
@@ -96,5 +97,47 @@ describe('estado del servidor', () => {
     const meminfo = 'MemTotal:        948000 kB\nMemFree:          40000 kB\nMemAvailable:    600000 kB\nCached:          500000 kB\n';
     expect(memAvailable(meminfo)).toBe(600000 * 1024);
     expect(memAvailable('MemTotal: 1 kB\n')).toBeUndefined();
+  });
+});
+
+describe('bots de IA', () => {
+  const now = new Date('2026-12-20T10:00:00Z');
+  const ua = (bot: string) => `"Mozilla/5.0 (compatible; ${bot}/1.0; +https://ejemplo.test/bot)"`;
+  const line = (day: string, bot: string, site?: string) =>
+    `203.0.113.7 - - [${day}:01:13:51 +0000] "GET /blog HTTP/2.0" 200 872 "-" ${ua(bot)}${site ? ` "${site}"` : ''}`;
+  const log = [
+    line('19/Dec/2026', 'GPTBot', 'www.ejemplo.test'),
+    line('19/Dec/2026', 'Amazonbot', 'ejemplo.test'),
+    line('19/Dec/2026', 'Amazonbot'), // sin dominio: cuenta, pero no en el desglose por web
+    line('15/Dec/2026', 'Amazonbot', 'otra.test'),
+    line('13/Dec/2026', 'GPTBot', 'ejemplo.test'), // día 7 atrás: dentro
+    line('12/Dec/2026', 'GPTBot', 'ejemplo.test'), // fuera de los 7 días
+    line('20/Dec/2026', 'GPTBot', 'ejemplo.test'), // hoy: fuera
+    line('19/Dec/2026', 'Googlebot', 'ejemplo.test'), // UA ajeno
+    'esto no es una línea de log',
+  ].join('\n');
+
+  it('cuenta ayer y 7 días, top 3 por bot y por web sin www. ni líneas sin dominio', () => {
+    expect(botsLabels(log, now)).toEqual({
+      summary: 'Bots IA · ayer 3 · 7 días 5',
+      byBot: 'Amazonbot 3 · GPTBot 2',
+      bySite: 'ejemplo.test 3 · otra.test 1',
+    });
+  });
+
+  it('sin dominio en ninguna línea no hay desglose por web', () => {
+    expect(botsLabels(line('19/Dec/2026', 'ClaudeBot'), now)).toEqual({ summary: 'Bots IA · ayer 1 · 7 días 1', byBot: 'ClaudeBot 1' });
+  });
+
+  it('sin visitas en 7 días', () => {
+    expect(botsLabels(line('01/Dec/2026', 'GPTBot'), now)).toEqual({ summary: 'Bots IA · sin visitas en 7 días' });
+  });
+
+  it('el estado lleva bots solo si hay fichero legible', async () => {
+    const withLog = new SystemStatus([], DEFAULT_LIMITS, '/', statusFetch({}), reader({ readText: async () => log }), '/data/bots-ia.log', () => now);
+    expect((await withLog.status()).bots?.summary).toBe('Bots IA · ayer 3 · 7 días 5');
+    const missing = new SystemStatus([], DEFAULT_LIMITS, '/', statusFetch({}), reader({ readText: async () => undefined }), '/data/bots-ia.log', () => now);
+    expect(await missing.status()).not.toHaveProperty('bots');
+    expect(await make(reader({ readText: async () => log })).status()).not.toHaveProperty('bots');
   });
 });

@@ -27,6 +27,13 @@ export interface ServerStatus {
   problems: string[];
   metricsLabel: string;
   sitesLabel?: string;
+  bots?: BotsLabels;
+}
+
+export interface BotsLabels {
+  summary: string;
+  byBot?: string;
+  bySite?: string;
 }
 
 /** Lecturas del sistema; los tests inyectan las suyas. */
@@ -40,6 +47,8 @@ export interface SystemReader {
   freeMemory(): Promise<number>;
   uptime(): number;
   disk(path: string): Promise<{ total: number; free: number }>;
+  /** Texto del fichero; undefined si no existe o no se puede leer. */
+  readText(path: string): Promise<string | undefined>;
 }
 
 /** Bytes de la línea `MemAvailable:` (kB) de /proc/meminfo; undefined si no está. */
@@ -73,7 +82,58 @@ export const nodeReader: SystemReader = {
     const s = await statfs(path);
     return { total: s.blocks * s.bsize, free: s.bavail * s.bsize };
   },
+  // ponytail: lee el fichero entero; si llega a varios MB, leer solo la cola
+  readText: async (path) => readFile(path, 'utf8').catch(() => undefined),
 };
+
+/** Fragmento del User-Agent → nombre. Gana el primero que encaje: el orden importa. */
+const BOTS = [
+  'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai',
+  'PerplexityBot', 'Perplexity-User', 'MistralAI-User', 'CCBot', 'Bytespider', 'meta-externalagent',
+  'Amazonbot', 'DuckAssistBot', 'Applebot',
+];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LOG_LINE = /^\S+ \S+ \S+ \[(\d+)\/(\w+)\/(\d+):[^\]]+\] "\S+ \S+[^"]*" \d{3} \S+ "[^"]*" "([^"]*)"(?: "([^"]*)")?/;
+const DAY_MS = 86_400_000;
+
+const top3 = (counts: Map<string, number>): string =>
+  [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([name, n]) => `${name} ${n}`)
+    .join(' · ');
+
+/**
+ * Visitas de bots de IA de ayer y de los 7 días UTC completos anteriores a hoy, a partir del log
+ * (Nginx `combined` + dominio opcional al final). Las líneas que no encajan o de UA ajeno se ignoran.
+ */
+export function botsLabels(text: string, now: Date): BotsLabels {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  let yesterday = 0;
+  let week = 0;
+  const byBot = new Map<string, number>();
+  const bySite = new Map<string, number>();
+  for (const line of text.split('\n')) {
+    const m = LOG_LINE.exec(line);
+    if (!m) continue;
+    const day = Date.UTC(Number(m[3]), MONTHS.indexOf(m[2]!), Number(m[1]));
+    if (!(day >= today - 7 * DAY_MS && day < today)) continue;
+    const ua = m[4]!.toLowerCase();
+    const bot = BOTS.find((name) => ua.includes(name.toLowerCase()));
+    if (!bot) continue;
+    week++;
+    if (day === today - DAY_MS) yesterday++;
+    byBot.set(bot, (byBot.get(bot) ?? 0) + 1);
+    const site = m[5]?.replace(/^www\./, '');
+    if (site) bySite.set(site, (bySite.get(site) ?? 0) + 1);
+  }
+  if (!week) return { summary: 'Bots IA · sin visitas en 7 días' };
+  return {
+    summary: `Bots IA · ayer ${yesterday} · 7 días ${week}`,
+    byBot: top3(byBot),
+    ...(bySite.size ? { bySite: top3(bySite) } : {}),
+  };
+}
 
 /** «NOMBRE=https://url,otro=https://url». Las entradas mal formadas se ignoran. */
 export function parseSites(raw: string | undefined): StatusSite[] {
@@ -110,15 +170,18 @@ export class SystemStatus {
     private readonly diskPath: string,
     private readonly fetchFn: Fetch,
     private readonly reader: SystemReader = nodeReader,
+    private readonly botsLog?: string,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async status(): Promise<ServerStatus> {
     const r = this.reader;
-    const [temperature, free, disk, up] = await Promise.all([
+    const [temperature, free, disk, up, botsText] = await Promise.all([
       r.cpuTemperature(),
       r.freeMemory(),
       r.disk(this.diskPath).catch(() => undefined),
       Promise.all(this.sites.map((site) => siteUp(this.fetchFn, site.url))),
+      this.botsLog ? r.readText(this.botsLog) : undefined,
     ]);
     const memory = Math.round((1 - free / r.totalMemory()) * 100);
     const diskUsed = disk && Math.round((1 - disk.free / disk.total) * 100);
@@ -144,6 +207,7 @@ export class SystemStatus {
       ...(this.sites.length
         ? { sitesLabel: down.length ? `Webs: ${this.sites.length - down.length} de ${this.sites.length} activas` : `Webs: ${this.sites.length} activas` }
         : {}),
+      ...(botsText === undefined ? {} : { bots: botsLabels(botsText, this.now()) }),
     };
   }
 }

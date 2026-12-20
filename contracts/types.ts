@@ -83,6 +83,15 @@ export type ServerStatus = Section<{
   metricsLabel: string;
   /** «Webs: 2 activas»; ausente si no se vigila ninguna. */
   sitesLabel?: string;
+  /** Visitas de bots de IA (solo Casa). Opcional; no genera avisos. */
+  bots?: {
+    /** «Bots IA · ayer 22 · 7 días 88» o «Bots IA · sin visitas en 7 días». */
+    summary: string;
+    /** «Amazonbot 41 · GPTBot 21 · ClaudeBot 7» */
+    byBot?: string;
+    /** «ejemplo.test 12 · otra.test 5»; ausente si el log no trae dominio. */
+    bySite?: string;
+  };
 }>;
 
 /** Aviso meteorológico oficial vigente (MeteoAlarm), ya en texto: la UI solo lo pinta. */

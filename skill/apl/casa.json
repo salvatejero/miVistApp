@@ -167,6 +167,9 @@
                   "paddingTop": "12dp",
                   "paddingBottom": "12dp",
                   "item": {
+"type": "Container",
+"items": [
+{
                     "type": "Container",
                     "direction": "row",
                     "alignItems": "center",
@@ -201,7 +204,36 @@
                         "maxLines": 1
                       }
                     ]
-                  }
+                  },
+{
+  "type": "Text",
+  "style": "textoSecundario",
+  "when": "${house.server.bots.summary}",
+  "spacing": "8dp",
+  "text": "${house.server.bots.summary}",
+  "fontSize": "@textBody",
+  "maxLines": 1
+},
+{
+  "type": "Text",
+  "style": "textoSecundario",
+  "when": "${house.server.bots.byBot}",
+  "spacing": "4dp",
+  "text": "${house.server.bots.byBot}",
+  "fontSize": "@textBody",
+  "maxLines": 1
+},
+{
+  "type": "Text",
+  "style": "textoSecundario",
+  "when": "${house.server.bots.bySite}",
+  "spacing": "4dp",
+  "text": "${house.server.bots.bySite}",
+  "fontSize": "@textBody",
+  "maxLines": 1
+}
+]
+}
                 }
               ]
             }

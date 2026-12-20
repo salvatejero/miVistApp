@@ -422,6 +422,16 @@
         },
         "sitesLabel": {
           "type": "string"
+        },
+        "bots": {
+          "type": "object",
+          "properties": {
+            "summary": { "type": "string" },
+            "byBot": { "type": "string" },
+            "bySite": { "type": "string" }
+          },
+          "required": ["summary"],
+          "additionalProperties": false
         }
       },
       "if": {
