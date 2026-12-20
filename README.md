@@ -128,6 +128,8 @@ services:
     command: node --max-old-space-size=96 /app/server.cjs
     volumes:
       - ./server.cjs:/app/server.cjs:ro
+      # Opcional (log de bots de IA, ver docs/servidor-datos.md); sin BOTS_LOG no hace nada
+      - ${BOTS_LOG:-/dev/null}:/data/bots-ia.log:ro
     env_file: /etc/mivistapp/vps.env
     environment:
       HOST: 0.0.0.0

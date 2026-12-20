@@ -40,7 +40,7 @@ export interface Config {
   /** Cada cuánto se vuelve a pedir cada fuente, en minutos. */
   refresh: { weather: number; traffic: number; calendar: number; stove: number; status: number };
   /** Estado del propio servidor: webs a vigilar, umbrales de alerta y ruta del disco. */
-  status: { sites: StatusSite[]; limits: StatusLimits; diskPath: string };
+  status: { sites: StatusSite[]; limits: StatusLimits; diskPath: string; botsLog?: string };
 }
 
 export class ConfigError extends Error {
@@ -158,6 +158,7 @@ export function loadConfig(env: Env = process.env): Config {
         memory: number(env, 'STATUS_MAX_MEMORY', DEFAULT_LIMITS.memory),
       },
       diskPath: text(env, 'STATUS_DISK_PATH') ?? '/',
+      botsLog: text(env, 'STATUS_BOTS_LOG'),
     },
   };
 }

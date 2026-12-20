@@ -22,7 +22,7 @@ const dashboard = new VpsDashboard(config, {
   stove: config.edilkamin
     ? new Edilkamin(fetch, new CognitoAuth(config.edilkamin.username, config.edilkamin.password), config.edilkamin.mac)
     : undefined,
-  system: new SystemStatus(config.status.sites, config.status.limits, config.status.diskPath, fetch),
+  system: new SystemStatus(config.status.sites, config.status.limits, config.status.diskPath, fetch, undefined, config.status.botsLog),
 });
 
 const enabled = [config.home && 'tiempo', config.tomtomApiKey && 'tráfico', config.icloud && 'calendario', config.edilkamin && 'chimenea'].filter(Boolean);

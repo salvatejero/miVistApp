@@ -2,6 +2,8 @@
 # En el servidor vive en ~/mivistapp/ junto a server.cjs; no hace falta el repo.
 #
 #   echo "PROXY_NETWORK=<red de tu proxy>" > .env
+#   # opcional: log de bots de IA (ruta en el anfitrión) y, en vps.env, STATUS_BOTS_LOG=/data/bots-ia.log
+#   echo "BOTS_LOG=/ruta/bots-ia.log" >> .env
 #   docker compose up -d
 name: mivistapp
 
@@ -13,6 +15,8 @@ services:
     command: node --max-old-space-size=96 /app/server.cjs
     volumes:
       - ./server.cjs:/app/server.cjs:ro
+      # Sin BOTS_LOG apunta a /dev/null: el servicio no ve datos de bots y nada cambia.
+      - ${BOTS_LOG:-/dev/null}:/data/bots-ia.log:ro
     # Lo lee el CLI de Compose como el usuario que lo lanza, con permisos 600.
     env_file: /etc/mivistapp/vps.env
     environment:
