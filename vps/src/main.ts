@@ -4,6 +4,7 @@ import { VpsDashboard } from './dashboard';
 import { ICloudCalendar } from './services/calendar/caldav';
 import { MockHouse } from './services/home/mock-house';
 import { CognitoAuth, Edilkamin } from './services/stove/edilkamin';
+import { SystemStatus } from './services/system/status';
 import { TomTom } from './services/traffic/tomtom';
 import { MeteoAlarm } from './services/alerts/meteoalarm';
 import { AirQualitySource } from './services/weather/air-quality';
@@ -21,6 +22,7 @@ const dashboard = new VpsDashboard(config, {
   stove: config.edilkamin
     ? new Edilkamin(fetch, new CognitoAuth(config.edilkamin.username, config.edilkamin.password), config.edilkamin.mac)
     : undefined,
+  system: new SystemStatus(config.status.sites, config.status.limits, config.status.diskPath, fetch),
 });
 
 const enabled = [config.home && 'tiempo', config.tomtomApiKey && 'tráfico', config.icloud && 'calendario', config.edilkamin && 'chimenea'].filter(Boolean);

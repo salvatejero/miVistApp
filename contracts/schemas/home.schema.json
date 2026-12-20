@@ -211,6 +211,9 @@
         }
       ]
     },
+    "server": {
+      "$ref": "common.schema.json#/$defs/serverStatus"
+    },
     "alerts": {
       "$ref": "common.schema.json#/$defs/weatherWarnings"
     }

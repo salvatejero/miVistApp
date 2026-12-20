@@ -100,6 +100,15 @@ La banda de aviso de Inicio y Tiempo sale del feed de MeteoAlarm para España (a
 
 Calidad del aire, polen y UV (aire y polen: API de calidad del aire de Open-Meteo, con las coordenadas de `VISTAPP_HOME_*`) y amanecer, atardecer y fase lunar no necesitan configuración.
 
+## Estado del servidor
+
+Inicio muestra un aviso rojo solo cuando algo va mal, y la pantalla Casa una tarjeta «Servidor» con temperatura de la CPU (`/sys/class/thermal/thermal_zone0/temp`; si no existe, como en un Mac, se omite), carga relativa a los núcleos, memoria, disco, tiempo encendido y webs. Siempre activo; no necesita montar nada en el contenedor (ni el socket de Docker). El contrato lo lleva como sección opcional `server` de `home` y `house`. Variables (todas opcionales):
+
+- `STATUS_SITES`: webs a vigilar como `nombre=https://url,otro=https://url`; se piden con HEAD y 2,5 s de plazo, y cuentan como caídas si no responden o dan 5xx. Los nombres y URLs viven solo en `vps.env`.
+- `STATUS_MAX_TEMP` (75 °C), `STATUS_MAX_DISK` (90 %), `STATUS_MAX_MEMORY` (90 %): umbrales de aviso. Cada placa real se desvía; ajusta la temperatura a la tuya.
+- `STATUS_DISK_PATH` (`/`): ruta cuyo disco se mide. Dentro del contenedor, `/` es el disco del anfitrión.
+- `VISTAPP_REFRESH_STATUS_MINUTES` (1).
+
 ## Cuidados del servidor
 
 - **Cortes de luz:** el contenedor arranca solo al volver la corriente (`restart: unless-stopped`). Mientras el servidor está apagado, la skill pinta lo último guardado con "Sin conexión".

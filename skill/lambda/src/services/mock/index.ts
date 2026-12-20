@@ -5,6 +5,7 @@ import type {
   Device,
   HomeScreen,
   HouseScreen,
+  ServerStatus,
   StoveMode,
   StoveScreen,
   WeatherScreen,
@@ -106,7 +107,8 @@ export class MockDashboardData implements DashboardData {
 
   getHouse(): Promise<HouseScreen> {
     const devices = this.devices();
-    return Promise.resolve({ status: 'ok', summary: houseSummary(devices), devices });
+    const { server } = houseFixture as { server?: ServerStatus };
+    return Promise.resolve({ status: 'ok', summary: houseSummary(devices), devices, ...(server ? { server: clone<ServerStatus>(server) } : {}) });
   }
 
   toggleDevice(id: string): Promise<void> {

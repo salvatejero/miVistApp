@@ -1,6 +1,9 @@
 // Configuración del servicio, leída de variables de entorno del VPS. Ningún valor real va en el repo:
 // ver vps/.env.example y docs/servidor-datos.md.
 
+import type { StatusLimits, StatusSite } from './services/system/status';
+import { DEFAULT_LIMITS, parseSites } from './services/system/status';
+
 export interface Coordinates {
   lat: number;
   lon: number;
@@ -35,7 +38,9 @@ export interface Config {
     soonMinutes: number;
   };
   /** Cada cuánto se vuelve a pedir cada fuente, en minutos. */
-  refresh: { weather: number; traffic: number; calendar: number; stove: number };
+  refresh: { weather: number; traffic: number; calendar: number; stove: number; status: number };
+  /** Estado del propio servidor: webs a vigilar, umbrales de alerta y ruta del disco. */
+  status: { sites: StatusSite[]; limits: StatusLimits; diskPath: string };
 }
 
 export class ConfigError extends Error {
@@ -143,6 +148,16 @@ export function loadConfig(env: Env = process.env): Config {
       traffic: number(env, 'VISTAPP_REFRESH_TRAFFIC_MINUTES', 5),
       calendar: number(env, 'VISTAPP_REFRESH_CALENDAR_MINUTES', 5),
       stove: number(env, 'VISTAPP_REFRESH_STOVE_MINUTES', 1),
+      status: number(env, 'VISTAPP_REFRESH_STATUS_MINUTES', 1),
+    },
+    status: {
+      sites: parseSites(text(env, 'STATUS_SITES')),
+      limits: {
+        temperature: number(env, 'STATUS_MAX_TEMP', DEFAULT_LIMITS.temperature),
+        disk: number(env, 'STATUS_MAX_DISK', DEFAULT_LIMITS.disk),
+        memory: number(env, 'STATUS_MAX_MEMORY', DEFAULT_LIMITS.memory),
+      },
+      diskPath: text(env, 'STATUS_DISK_PATH') ?? '/',
     },
   };
 }

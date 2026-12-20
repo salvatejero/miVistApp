@@ -19,7 +19,8 @@ export const testConfig = (overrides: Partial<Config> = {}): Config => ({
   stoveTarget: { min: 14, max: 26 },
   stoveFan: { min: 1, max: 5 },
   departure: { bufferMinutes: 10, appearMinutes: 30, soonMinutes: 10 },
-  refresh: { weather: 15, traffic: 5, calendar: 5, stove: 1 },
+  refresh: { weather: 15, traffic: 5, calendar: 5, stove: 1, status: 1 },
+  status: { sites: [], limits: { temperature: 75, disk: 90, memory: 90 }, diskPath: '/' },
   ...overrides,
 });
 

@@ -116,6 +116,14 @@
     ]
   },
   "departureAlert": null,
+  "server": {
+    "status": "ok",
+    "state": "ok",
+    "headline": "Servidor correcto",
+    "problems": [],
+    "metricsLabel": "58 °C · Carga 12 % · Memoria 41 % · Disco 41 % · Encendido 12 d",
+    "sitesLabel": "Webs: 2 activas"
+  },
   "alerts": {
     "status": "ok",
     "items": [{ "level": "orange", "title": "Aviso naranja · Viento", "timeLabel": "Hasta las 20:00" }]
