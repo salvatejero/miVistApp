@@ -122,7 +122,7 @@ nano /etc/mivistapp/vps.env
 # ~/mivistapp/docker-compose.yml
 services:
   mivistapp:
-    image: node:22-alpine
+    image: node:24-alpine
     restart: unless-stopped
     user: node
     command: node --max-old-space-size=96 /app/server.cjs
