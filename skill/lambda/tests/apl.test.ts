@@ -131,6 +131,7 @@ const VARIABLES: Record<string, [SchemaNode, string]> = {
   stove: [schemaFiles['stove.schema.json'] as SchemaNode, 'stove.schema.json'],
   entry: def('agendaItem'),
   alert: def('departureAlert'),
+  warning: def('weatherWarning'),
   device: def('device'),
   day: def('agendaDay'),
   rain: def('rainForecast'),

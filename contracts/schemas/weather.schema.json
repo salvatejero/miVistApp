@@ -25,6 +25,53 @@
     },
     "hourlyRain": {
       "$ref": "common.schema.json#/$defs/rainForecast"
+    },
+    "air": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/section"
+        }
+      ],
+      "properties": {
+        "status": true,
+        "message": true,
+        "notice": true,
+        "airLabel": {
+          "type": "string",
+          "description": "Aire: bueno."
+        },
+        "pollenLabel": {
+          "type": "string",
+          "description": "Polen: alto (olivo). Ausente si no hay polen."
+        },
+        "uvLabel": {
+          "type": "string",
+          "description": "UV 7 · alto."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "sky": {
+      "type": "object",
+      "required": [
+        "sunLabel",
+        "moonLabel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sunLabel": {
+          "type": "string",
+          "description": "Amanecer 08:33 · Atardecer 17:51."
+        },
+        "moonLabel": {
+          "type": "string",
+          "description": "Luna creciente."
+        }
+      }
+    },
+    "alerts": {
+      "$ref": "common.schema.json#/$defs/weatherWarnings"
     }
   },
   "if": {

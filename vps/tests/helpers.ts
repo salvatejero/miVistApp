@@ -52,6 +52,36 @@ export function openMeteoResponse() {
       temperature_2m_max: [21.4, 18, 17, 20, 23, 24, 22],
       temperature_2m_min: [12.6, 12, 11, 12, 13, 14, 14],
       precipitation_probability_max: [80, 90, 60, 20, 5, 5, 40],
+      sunrise: ['2026-10-15T08:03', '2026-10-16T08:04', '2026-10-17T08:05', '2026-10-18T08:06', '2026-10-19T08:08', '2026-10-20T08:09', '2026-10-21T08:10'],
+      sunset: ['2026-10-15T19:11', '2026-10-16T19:09', '2026-10-17T19:08', '2026-10-18T19:06', '2026-10-19T19:05', '2026-10-20T19:03', '2026-10-21T19:02'],
+      uv_index_max: [4.2, 3, 3, 4, 5, 5, 2],
     },
   };
 }
+
+/** Respuesta de calidad del aire: polen de olivo alto y el resto fuera de temporada (null). */
+export const airQualityResponse = () => ({
+  current: { time: '2026-10-15T08:00', european_aqi: 35, grass_pollen: null, olive_pollen: 120.5, birch_pollen: null, alder_pollen: 0, mugwort_pollen: 0.2, ragweed_pollen: null },
+});
+
+/** Feed de MeteoAlarm con zonas genéricas: un amarillo de lluvias, un naranja de viento, un verde y uno caducado. */
+export const meteoAlarmFeed = () => {
+  const warning = (area: string, emma: string, level: string, type: string, onset: string, expires: string) => ({
+    alert: {
+      msgType: 'Alert',
+      info: [
+        { language: 'en-GB', area: [{ areaDesc: area, geocode: [{ value: emma, valueName: 'EMMA_ID' }] }], onset, expires, parameter: [{ value: level, valueName: 'awareness_level' }, { value: type, valueName: 'awareness_type' }] },
+        { language: 'es-ES', area: [{ areaDesc: area, geocode: [{ value: emma, valueName: 'EMMA_ID' }] }], onset, expires, parameter: [{ value: level, valueName: 'awareness_level' }, { value: type, valueName: 'awareness_type' }] },
+      ],
+    },
+  });
+  return {
+    warnings: [
+      warning('Zona de ejemplo', 'ES999', '2; yellow; Moderate', '10; Rain', '2026-10-15T10:00:00+02:00', '2026-10-15T14:00:00+02:00'),
+      warning('Zona de ejemplo', 'ES999', '3; orange; Severe', '1; Wind', '2026-10-15T06:00:00+02:00', '2026-10-15T20:00:00+02:00'),
+      warning('Zona de ejemplo', 'ES999', '1; green; Minor', '4; Fog', '2026-10-15T06:00:00+02:00', '2026-10-15T20:00:00+02:00'),
+      warning('Zona de ejemplo', 'ES999', '4; red; Extreme', '3; Thunderstorm', '2026-10-13T06:00:00+02:00', '2026-10-14T20:00:00+02:00'),
+      warning('Otra zona', 'ES111', '4; red; Extreme', '3; Thunderstorm', '2026-10-15T06:00:00+02:00', '2026-10-15T20:00:00+02:00'),
+    ],
+  };
+};

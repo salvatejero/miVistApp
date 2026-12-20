@@ -106,6 +106,8 @@ export class CachedDashboardData implements DashboardData {
           : home.agenda,
       house: withNotice(home.house, notice),
       departureAlert: null,
+      // Un aviso guardado puede haber caducado: sin conexión no se pinta.
+      alerts: { status: 'empty', message: 'Sin conexión' },
     };
   };
 

@@ -61,6 +61,63 @@
                   ]
                 },
                 {
+                  "type": "Container",
+                  "when": "${weather.status == 'ok' && weather.alerts.status == 'ok'}",
+                  "spacing": "@gapMedium",
+                  "data": "${weather.alerts.items}",
+                  "items": [
+                    {
+                      "type": "BandaAviso",
+                      "warning": "${data}",
+                      "spacing": "@gapSmall"
+                    }
+                  ]
+                },
+                {
+                  "type": "Container",
+                  "when": "${weather.status == 'ok' && (weather.air.status == 'ok' || weather.sky)}",
+                  "direction": "row",
+                  "wrap": "wrap",
+                  "spacing": "@gapMedium",
+                  "items": [
+                    {
+                      "type": "Chip",
+                      "when": "${weather.air.status == 'ok' && weather.air.airLabel}",
+                      "text": "${weather.air.airLabel}",
+                      "spacing": "@gapSmall",
+                      "grow": 0
+                    },
+                    {
+                      "type": "Chip",
+                      "when": "${weather.air.status == 'ok' && weather.air.pollenLabel}",
+                      "text": "${weather.air.pollenLabel}",
+                      "spacing": "@gapSmall",
+                      "grow": 0
+                    },
+                    {
+                      "type": "Chip",
+                      "when": "${weather.air.status == 'ok' && weather.air.uvLabel}",
+                      "text": "${weather.air.uvLabel}",
+                      "spacing": "@gapSmall",
+                      "grow": 0
+                    },
+                    {
+                      "type": "Chip",
+                      "when": "${weather.sky}",
+                      "text": "${weather.sky.sunLabel}",
+                      "spacing": "@gapSmall",
+                      "grow": 0
+                    },
+                    {
+                      "type": "Chip",
+                      "when": "${weather.sky}",
+                      "text": "${weather.sky.moonLabel}",
+                      "spacing": "@gapSmall",
+                      "grow": 0
+                    }
+                  ]
+                },
+                {
                   "type": "Frame",
                   "backgroundColor": "@colorCard",
                   "borderRadius": "@radiusCard",

@@ -14,7 +14,17 @@ export interface Forecast {
   temperature: number;
   conditionLabel: string;
   icon: WeatherIcon;
-  daily: Array<{ date: string; code: number; max: number; min: number; rainProbability: number }>;
+  daily: Array<{
+    date: string;
+    code: number;
+    max: number;
+    min: number;
+    rainProbability: number;
+    /** "08:33" y "17:51", hora local. */
+    sunrise?: string;
+    sunset?: string;
+    uvMax?: number;
+  }>;
   /** `time`: "2026-10-15T08" (hora local); `probability`: 0–1. */
   hourly: Array<{ time: string; hour: number; probability: number }>;
 }
@@ -45,6 +55,9 @@ interface OpenMeteoResponse {
     temperature_2m_max: number[];
     temperature_2m_min: number[];
     precipitation_probability_max: Array<number | null>;
+    sunrise?: string[];
+    sunset?: string[];
+    uv_index_max?: Array<number | null>;
   };
 }
 
@@ -77,7 +90,7 @@ export class OpenMeteo {
       longitude: String(this.place.lon),
       current: 'temperature_2m,weather_code',
       hourly: 'precipitation_probability',
-      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max',
       timezone: this.timeZone,
       forecast_days: '8',
     });
@@ -100,6 +113,9 @@ export function toForecast(data: OpenMeteoResponse): Forecast {
       max: Math.round(data.daily.temperature_2m_max[i] ?? 0),
       min: Math.round(data.daily.temperature_2m_min[i] ?? 0),
       rainProbability: Math.round(data.daily.precipitation_probability_max[i] ?? 0),
+      ...(data.daily.sunrise?.[i] ? { sunrise: data.daily.sunrise[i]!.slice(11, 16) } : {}),
+      ...(data.daily.sunset?.[i] ? { sunset: data.daily.sunset[i]!.slice(11, 16) } : {}),
+      ...(typeof data.daily.uv_index_max?.[i] === 'number' ? { uvMax: data.daily.uv_index_max[i]! } : {}),
     })),
     hourly: data.hourly.time.map((t, i) => ({
       time: t.slice(0, 13),
@@ -110,7 +126,7 @@ export function toForecast(data: OpenMeteoResponse): Forecast {
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-const isoDay = ({ year, month, day }: CivilDate): string => `${year}-${pad(month)}-${pad(day)}`;
+export const isoDay = ({ year, month, day }: CivilDate): string => `${year}-${pad(month)}-${pad(day)}`;
 
 /** Los 7 días desde hoy, o null si la previsión guardada ya no los cubre. */
 export function weekFrom(forecast: Forecast, today: CivilDate): WeatherDay[] | null {
