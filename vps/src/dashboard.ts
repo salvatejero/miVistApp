@@ -10,6 +10,7 @@ import type {
   StoveMode,
   StoveScreen,
   WeatherScreen,
+  WeatherWarnings,
 } from '../../contracts/types';
 import { houseSummary, longDateLabel } from '../../lib/labels';
 import type { CivilDate } from '../../lib/month-grid';
@@ -30,8 +31,13 @@ import type { Edilkamin, StoveStatus } from './services/stove/edilkamin';
 import type { ServerStatus, SystemStatus } from './services/system/status';
 import type { Route, TomTom } from './services/traffic/tomtom';
 import { trafficLabel } from './services/traffic/tomtom';
+import type { RawWarning } from './services/alerts/meteoalarm';
+import { currentWarnings, type MeteoAlarm } from './services/alerts/meteoalarm';
+import type { AirQuality, AirQualitySource } from './services/weather/air-quality';
+import { airLabel, pollenLabel, uvLabel } from './services/weather/air-quality';
+import { moonPhase } from './services/weather/sky';
 import type { Forecast, OpenMeteo } from './services/weather/open-meteo';
-import { hoursFrom, rainOutlook, weekFrom } from './services/weather/open-meteo';
+import { hoursFrom, isoDay, rainOutlook, weekFrom } from './services/weather/open-meteo';
 
 /** Tope del apagado programado, en minutos (12 h). */
 const MAX_OFF_TIMER = 720;
@@ -40,6 +46,8 @@ const STANDBY_MINUTES = { min: 5, max: 60 };
 
 export interface Sources {
   weather?: OpenMeteo;
+  air?: AirQualitySource;
+  alerts?: MeteoAlarm;
   tomtom?: TomTom;
   calendar?: CalendarSource;
   house: HouseSource;
@@ -56,6 +64,11 @@ const HOME_RAIN_HOURS = 8;
 /** Días de la franja de previsión de Inicio, empezando por hoy. */
 const HOME_FORECAST_DAYS = 5;
 const WEATHER_RAIN_HOURS = 12;
+/** Avisos que caben en cada pantalla. */
+const HOME_ALERTS = 2;
+const WEATHER_ALERTS = 3;
+/** Cada cuánto se vuelve a pedir el feed de avisos, en minutos (pesa 2,5 MB). */
+const ALERTS_REFRESH_MINUTES = 30;
 const HOME_DEVICES = 4;
 const MAX_PLACES = 500;
 
@@ -93,6 +106,8 @@ const logFailure = (source: string, error: unknown) =>
 export class VpsDashboard implements DashboardData {
   private readonly now: () => Date;
   private readonly forecasts: LastGood<Forecast>;
+  private readonly airs: LastGood<AirQuality>;
+  private readonly warnings: LastGood<RawWarning[]>;
   private readonly routes: LastGood<Route>;
   private readonly events: LastGood<CalendarEvent[]>;
   private readonly stoves: LastGood<StoveStatus>;
@@ -107,6 +122,8 @@ export class VpsDashboard implements DashboardData {
     this.now = sources.now ?? (() => new Date());
     const clock = () => this.now().getTime();
     this.forecasts = new LastGood(config.refresh.weather * 60_000, clock);
+    this.airs = new LastGood(config.refresh.weather * 60_000, clock);
+    this.warnings = new LastGood(ALERTS_REFRESH_MINUTES * 60_000, clock);
     this.routes = new LastGood(config.refresh.traffic * 60_000, clock);
     this.events = new LastGood(config.refresh.calendar * 60_000, clock);
     this.stoves = new LastGood(config.refresh.stove * 60_000, clock);
@@ -126,11 +143,12 @@ export class VpsDashboard implements DashboardData {
 
   async getHome(): Promise<HomeScreen> {
     const today = this.today();
-    const [weather, commute, agenda, house, server] = await Promise.all([
+    const [weather, commute, agenda, house, alerts, server] = await Promise.all([
       this.homeWeather(),
       this.commute(today),
       this.agenda(today),
       this.houseDevices(),
+      this.alerts(HOME_ALERTS),
       this.serverStatus(),
     ]);
     return {
@@ -142,6 +160,7 @@ export class VpsDashboard implements DashboardData {
       agenda: agenda.section,
       house: house.status === 'ok' ? { ...house, devices: house.devices.slice(0, HOME_DEVICES) } : house,
       departureAlert: agenda.alert,
+      ...(alerts ? { alerts } : {}),
       ...server,
     };
   }
@@ -168,22 +187,72 @@ export class VpsDashboard implements DashboardData {
   async getWeather(): Promise<WeatherScreen> {
     const weather = this.sources.weather;
     if (!weather) return { status: 'empty', message: 'Tiempo sin configurar' };
+    const extras = Promise.all([this.alerts(WEATHER_ALERTS), this.airQuality()]); // no lanzan; en paralelo para no sumar plazos
     try {
       const fetched = await deadline(this.forecasts.get('forecast', () => weather.forecast()), this.budgetMs);
       const now = zoned(this.now(), this.config.timeZone);
       const days = weekFrom(fetched.value, now);
       if (!days) throw new TooSlow('Previsión guardada demasiado vieja');
       const rain = rainOutlook(hoursFrom(fetched.value, now), WEATHER_RAIN_HOURS);
+      const [alerts, air] = await extras;
+      const today = fetched.value.daily.find((d) => d.date === isoDay(now));
+      const airSection = this.airSection(air, today?.uvMax);
       return {
         status: 'ok',
         city: this.config.cityLabel,
         days,
         hourlyRain: { status: 'ok', summary: rain.summary, bars: rain.bars },
+        ...(airSection ? { air: airSection } : {}),
+        ...(today?.sunrise && today.sunset
+          ? { sky: { sunLabel: `Amanecer ${today.sunrise} · Atardecer ${today.sunset}`, moonLabel: moonPhase(now) } }
+          : {}),
+        ...(alerts ? { alerts } : {}),
         ...this.notice(fetched),
       };
     } catch (error) {
       logFailure('tiempo', error);
       return { status: 'error', message: 'No se pudo cargar el tiempo' };
+    }
+  }
+
+  /** Aire y polen (su API puede fallar sin quitar el UV, que viene de la previsión). `undefined` si no hay nada que mostrar. */
+  private airSection(air: Fetched<AirQuality> | undefined, uvMax: number | undefined): NonNullable<Extract<WeatherScreen, { status: 'ok' }>['air']> | undefined {
+    const airLabelText = air?.value.aqi === undefined ? undefined : airLabel(air.value.aqi);
+    const pollen = air?.value.pollen ? pollenLabel(air.value.pollen) : undefined;
+    const uv = uvMax === undefined ? undefined : uvLabel(uvMax);
+    if (!airLabelText && !uv) return undefined;
+    return {
+      status: 'ok',
+      ...(airLabelText ? { airLabel: airLabelText } : {}),
+      ...(pollen ? { pollenLabel: pollen } : {}),
+      ...(uv ? { uvLabel: uv } : {}),
+      ...(air ? this.notice(air) : {}),
+    };
+  }
+
+  /** Nunca lanza: sin calidad del aire, la pantalla se pinta sin ella. */
+  private async airQuality(): Promise<Fetched<AirQuality> | undefined> {
+    const source = this.sources.air;
+    if (!source) return undefined;
+    try {
+      return await deadline(this.airs.get('air', () => source.current()), this.budgetMs);
+    } catch (error) {
+      logFailure('calidad del aire', error);
+      return undefined;
+    }
+  }
+
+  /** Avisos oficiales vigentes. `undefined` si falla la fuente (no hay aviso que mostrar); `empty` sin zona o sin avisos. */
+  private async alerts(max: number): Promise<WeatherWarnings | undefined> {
+    const source = this.sources.alerts;
+    if (!source) return { status: 'empty', message: 'Avisos sin configurar' };
+    try {
+      const fetched = await deadline(this.warnings.get('alerts', () => source.warnings()), this.budgetMs);
+      const items = currentWarnings(fetched.value, this.now(), this.config.timeZone).slice(0, max);
+      return items.length ? { status: 'ok', items } : { status: 'empty', message: 'Sin avisos' };
+    } catch (error) {
+      logFailure('avisos', error);
+      return undefined;
     }
   }
 

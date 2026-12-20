@@ -119,5 +119,30 @@
         "intensity": 0.04
       }
     ]
+  },
+  "air": {
+    "status": "ok",
+    "airLabel": "Aire: aceptable",
+    "pollenLabel": "Polen: alto (olivo)",
+    "uvLabel": "UV 4 · moderado"
+  },
+  "sky": {
+    "sunLabel": "Amanecer 08:03 · Atardecer 19:11",
+    "moonLabel": "Luna creciente"
+  },
+  "alerts": {
+    "status": "ok",
+    "items": [
+      {
+        "level": "orange",
+        "title": "Aviso naranja · Viento",
+        "timeLabel": "Hasta las 20:00"
+      },
+      {
+        "level": "yellow",
+        "title": "Aviso amarillo · Lluvias",
+        "timeLabel": "Hoy, de 10:00 a 14:00"
+      }
+    ]
   }
 }

@@ -329,6 +329,67 @@
         }
       }
     },
+    "weatherWarning": {
+      "type": "object",
+      "required": [
+        "level",
+        "title",
+        "timeLabel"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "yellow",
+            "orange",
+            "red"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "Aviso naranja · Lluvias."
+        },
+        "timeLabel": {
+          "type": "string",
+          "description": "Hoy, de 08:00 a 14:00."
+        }
+      }
+    },
+    "weatherWarnings": {
+      "type": "object",
+      "description": "Avisos meteorológicos oficiales vigentes, del más grave al más leve. Con `empty` la UI no pinta nada.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/section"
+        }
+      ],
+      "properties": {
+        "status": true,
+        "message": true,
+        "notice": true,
+        "items": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/weatherWarning"
+          }
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "items"
+        ]
+      },
+      "unevaluatedProperties": false
+    },
     "serverStatus": {
       "type": "object",
       "allOf": [

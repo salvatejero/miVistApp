@@ -14,7 +14,7 @@ Echo Show → Alexa → skill (Alexa-hosted) ──HTTPS + clave──▶ proxy 
 - Las claves de las fuentes (ver `vps/.env.example`):
   - **TomTom:** cuenta gratuita en developer.tomtom.com y una clave con Routing y Search.
   - **iCloud:** una contraseña de app en appleid.apple.com → Inicio de sesión y seguridad → Contraseñas de app. Da acceso a correo, contactos y calendario: guárdala solo en el servidor y revócala si dejas de usar la skill.
-  - **Open-Meteo:** no necesita clave.
+  - **Open-Meteo** (tiempo, aire, polen, UV, amanecer y atardecer) y **MeteoAlarm** (avisos oficiales): no necesitan clave.
 
 ## 1. Instalar el servicio
 
@@ -91,6 +91,14 @@ Para la pantalla Chimenea, el servicio habla con la nube de Edilkamin (la de su 
 - `EDILKAMIN_MIN_TARGET` / `EDILKAMIN_MAX_TARGET` (opcionales, 14 y 26): límites de los botones −/+; es un ajuste tuyo, no el rango real de la estufa.
 - `EDILKAMIN_FAN_MIN` / `EDILKAMIN_FAN_MAX` (opcionales, 1 y 5): límites de la velocidad de los ventiladores; no está comprobado si la estufa acepta 0 ni qué valor es Auto (se supone max+1).
 - `VISTAPP_REFRESH_STOVE_MINUTES` (opcional, 1).
+
+## Avisos meteorológicos (MeteoAlarm)
+
+La banda de aviso de Inicio y Tiempo sale del feed de MeteoAlarm para España (avisos de AEMET), que pesa unos 2,5 MB: se pide cada 30 minutos. Variable en `/etc/mivistapp/vps.env`:
+
+- `VISTAPP_ALERTS_AREA` (opcional): tu zona, tal como sale en el feed, por nombre del área (`areaDesc`) o por código `EMMA_ID` (sin distinguir mayúsculas). Sin ella no hay avisos y no se pinta nada. Solo se muestran los avisos amarillo, naranja y rojo vigentes o que empiezan en menos de 24 h.
+
+Calidad del aire, polen y UV (aire y polen: API de calidad del aire de Open-Meteo, con las coordenadas de `VISTAPP_HOME_*`) y amanecer, atardecer y fase lunar no necesitan configuración.
 
 ## Estado del servidor
 

@@ -6,8 +6,10 @@ import type { CalendarSource } from '../src/services/calendar/caldav';
 import type { CalendarEvent } from '../src/services/calendar/ical';
 import { MockHouse } from '../src/services/home/mock-house';
 import { TomTom } from '../src/services/traffic/tomtom';
+import { MeteoAlarm } from '../src/services/alerts/meteoalarm';
+import { AirQualitySource } from '../src/services/weather/air-quality';
 import { OpenMeteo } from '../src/services/weather/open-meteo';
-import { fakeFetch, openMeteoResponse, testConfig, TZ } from './helpers';
+import { airQualityResponse, fakeFetch, meteoAlarmFeed, openMeteoResponse, testConfig, TZ } from './helpers';
 
 // Jueves 15/10/2026 a las 08:15 en Madrid.
 const NOW = new Date('2026-10-15T06:15:00Z');
@@ -55,6 +57,49 @@ function dashboard(options: { calendar?: CalendarSource; weatherStatus?: number;
     now,
   });
 }
+
+describe('aire, sol y avisos en las pantallas', () => {
+  const full = (alertsBody: unknown = meteoAlarmFeed()) =>
+    new VpsDashboard(testConfig(), {
+      weather: new OpenMeteo(fakeFetch(() => ({ body: openMeteoResponse() })), { lat: 40, lon: -3 }, TZ),
+      air: new AirQualitySource(fakeFetch(() => ({ body: airQualityResponse() })), { lat: 40, lon: -3 }, TZ),
+      alerts: new MeteoAlarm(fakeFetch(() => ({ body: alertsBody })), 'ES999'),
+      house: new MockHouse(),
+      now: () => NOW,
+    });
+
+  it('Tiempo lleva aire, polen, UV, sol, luna y avisos, y cumple el contrato', async () => {
+    const weather = await full().getWeather();
+    expect(contractErrors('weather', weather)).toEqual([]);
+    expect(weather).toMatchObject({
+      air: { status: 'ok', airLabel: 'Aire: aceptable', pollenLabel: 'Polen: alto (olivo)', uvLabel: 'UV 4 · moderado' },
+      sky: { sunLabel: 'Amanecer 08:03 · Atardecer 19:11', moonLabel: 'Luna creciente' },
+      alerts: { status: 'ok', items: [{ level: 'orange' }, { level: 'yellow' }] },
+    });
+  });
+
+  it('Inicio lleva los avisos; sin zona configurada es una sección vacía', async () => {
+    const home = await full().getHome();
+    expect(contractErrors('home', home)).toEqual([]);
+    expect(home.alerts).toMatchObject({ status: 'ok', items: [{ title: 'Aviso naranja · Viento' }, { title: 'Aviso amarillo · Lluvias' }] });
+    expect((await dashboard().getHome()).alerts).toEqual({ status: 'empty', message: 'Avisos sin configurar' });
+  });
+
+  it('si fallan el aire o los avisos, el tiempo sigue y solo queda el UV', async () => {
+    const broken = new VpsDashboard(testConfig(), {
+      weather: new OpenMeteo(fakeFetch(() => ({ body: openMeteoResponse() })), { lat: 40, lon: -3 }, TZ),
+      air: new AirQualitySource(fakeFetch(() => ({ status: 500, body: {} })), { lat: 40, lon: -3 }, TZ),
+      alerts: new MeteoAlarm(fakeFetch(() => ({ status: 500, body: {} })), 'ES999'),
+      house: new MockHouse(),
+      now: () => NOW,
+    });
+    const weather = await broken.getWeather();
+    expect(contractErrors('weather', weather)).toEqual([]);
+    expect(weather).toMatchObject({ status: 'ok', air: { status: 'ok', uvLabel: 'UV 4 · moderado' } });
+    expect(weather.status === 'ok' && weather.air).not.toHaveProperty('airLabel');
+    expect(weather).not.toHaveProperty('alerts');
+  });
+});
 
 describe('pantallas desde el VPS', () => {
   it('Inicio cumple el contrato con todas las fuentes', async () => {

@@ -85,6 +85,18 @@ export type ServerStatus = Section<{
   sitesLabel?: string;
 }>;
 
+/** Aviso meteorológico oficial vigente (MeteoAlarm), ya en texto: la UI solo lo pinta. */
+export interface WeatherWarning {
+  level: 'yellow' | 'orange' | 'red';
+  /** «Aviso naranja · Lluvias». */
+  title: string;
+  /** «Hoy, de 08:00 a 14:00». */
+  timeLabel: string;
+}
+
+/** Avisos vigentes, del más grave al más leve. Con `empty` (sin avisos o sin zona configurada) la UI no pinta nada. */
+export type WeatherWarnings = Section<{ items: WeatherWarning[] }>;
+
 export interface HomeScreen {
   generatedAt: string;
   header: { dateLabel: string };
@@ -104,6 +116,9 @@ export interface HomeScreen {
   departureAlert: DepartureAlert | null;
   /** Solo Inicio lo pinta, y únicamente con `state: 'warning'`. */
   server?: ServerStatus;
+
+  /** Opcional: un servidor o una skill antiguos no lo conocen. */
+  alerts?: WeatherWarnings;
 }
 
 export interface CalendarCell {
@@ -132,7 +147,16 @@ export interface WeatherDay {
   rainProbability: number;
 }
 
-export type WeatherScreen = Section<{ city: string; days: WeatherDay[]; hourlyRain: RainForecast }>;
+export type WeatherScreen = Section<{
+  city: string;
+  days: WeatherDay[];
+  hourlyRain: RainForecast;
+  /** Opcionales: cada bloque puede faltar sin afectar al resto. */
+  air?: Section<{ airLabel?: string; pollenLabel?: string; uvLabel?: string }>;
+  /** «Amanecer 08:33 · Atardecer 17:51» y «Luna creciente». */
+  sky?: { sunLabel: string; moonLabel: string };
+  alerts?: WeatherWarnings;
+}>;
 
 export type HouseScreen = Section<{ summary: string; devices: Device[]; server?: ServerStatus }>;
 

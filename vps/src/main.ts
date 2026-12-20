@@ -6,12 +6,16 @@ import { MockHouse } from './services/home/mock-house';
 import { CognitoAuth, Edilkamin } from './services/stove/edilkamin';
 import { SystemStatus } from './services/system/status';
 import { TomTom } from './services/traffic/tomtom';
+import { MeteoAlarm } from './services/alerts/meteoalarm';
+import { AirQualitySource } from './services/weather/air-quality';
 import { OpenMeteo } from './services/weather/open-meteo';
 import { createApi } from './server';
 
 const config = loadConfig();
 const dashboard = new VpsDashboard(config, {
   weather: config.home ? new OpenMeteo(fetch, config.home, config.timeZone) : undefined,
+  air: config.home ? new AirQualitySource(fetch, config.home, config.timeZone) : undefined,
+  alerts: config.alertsArea ? new MeteoAlarm(fetch, config.alertsArea) : undefined,
   tomtom: config.tomtomApiKey ? new TomTom(fetch, config.tomtomApiKey) : undefined,
   calendar: config.icloud ? new ICloudCalendar(config.icloud, (day) => startOfDay(day, config.timeZone)) : undefined,
   house: new MockHouse(),

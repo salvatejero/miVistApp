@@ -22,6 +22,8 @@ export interface Config {
   workStart: string;
   routeLabel: string;
   tomtomApiKey?: string;
+  /** Zona de los avisos meteorológicos: nombre del área o código EMMA_ID de MeteoAlarm. Sin ella, no hay avisos. */
+  alertsArea?: string;
   icloud?: { username: string; appPassword: string; calendars: string[] };
   edilkamin?: { username: string; password: string; mac: string };
   /** Límites del objetivo de la estufa (°C). ponytail: ajuste nuestro, no se ha comprobado el rango real de la estufa. */
@@ -125,6 +127,7 @@ export function loadConfig(env: Env = process.env): Config {
     workStart,
     routeLabel: text(env, 'VISTAPP_ROUTE_LABEL') ?? 'Casa → Trabajo',
     tomtomApiKey: text(env, 'TOMTOM_API_KEY'),
+    alertsArea: text(env, 'VISTAPP_ALERTS_AREA'),
     icloud:
       username && appPassword
         ? {

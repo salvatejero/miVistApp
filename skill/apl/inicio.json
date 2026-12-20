@@ -150,6 +150,19 @@
                   ]
                 },
                 {
+                  "type": "Container",
+                  "when": "${home.alerts.status == 'ok'}",
+                  "spacing": "@gapMedium",
+                  "data": "${home.alerts.items}",
+                  "items": [
+                    {
+                      "type": "BandaAviso",
+                      "warning": "${data}",
+                      "spacing": "@gapSmall"
+                    }
+                  ]
+                },
+                {
                   "type": "Frame",
                   "when": "${home.server.status == 'ok' && home.server.state == 'warning'}",
                   "spacing": "@gapMedium",

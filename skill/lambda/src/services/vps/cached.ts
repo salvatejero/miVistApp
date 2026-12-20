@@ -108,6 +108,8 @@ export class CachedDashboardData implements DashboardData {
       departureAlert: null,
       // Un aviso del servidor de hace horas no sirve: sin conexión no se pinta.
       server: undefined,
+      // Un aviso guardado puede haber caducado: sin conexión no se pinta.
+      alerts: { status: 'empty', message: 'Sin conexión' },
     };
   };
 
@@ -148,7 +150,13 @@ export class CachedDashboardData implements DashboardData {
   }
 
   getWeather(): Promise<WeatherScreen> {
-    return this.load('weather', () => this.remote.getWeather(), withNotice, offline);
+    return this.load(
+      'weather',
+      () => this.remote.getWeather(),
+      // Un aviso guardado puede haber caducado: sin conexión no se pinta.
+      (weather, notice) => withNotice(weather.status === 'ok' ? { ...weather, alerts: { status: 'empty' as const, message: 'Sin conexión' } } : weather, notice),
+      offline,
+    );
   }
 
   getHouse(): Promise<HouseScreen> {

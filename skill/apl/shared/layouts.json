@@ -1001,6 +1001,86 @@
           }
         ]
       }
+    },
+    "BandaAviso": {
+      "description": "Aviso meteorológico oficial vigente (contracts: weatherWarning). Ámbar en amarillo y naranja, rojo en rojo. Solo se instancia si hay aviso.",
+      "parameters": [
+        {
+          "name": "warning",
+          "type": "object"
+        }
+      ],
+      "item": {
+        "type": "Frame",
+        "backgroundColor": "${warning.level == 'red' ? @colorErrorBackground : @colorAccentBackground}",
+        "borderRadius": "@radiusItem",
+        "borderWidth": "@borderThin",
+        "borderColor": "${warning.level == 'red' ? @colorError : @colorAccent}",
+        "paddingLeft": "@alertPaddingX",
+        "paddingRight": "@alertPaddingX",
+        "paddingTop": "@gapMedium",
+        "paddingBottom": "@gapMedium",
+        "item": {
+          "type": "Container",
+          "direction": "row",
+          "alignItems": "center",
+          "items": [
+            {
+              "type": "VectorGraphic",
+              "source": "weather-storm",
+              "width": "@pillIcon",
+              "height": "@pillIcon",
+              "scale": "fill",
+              "strokeWidth": 2,
+              "color": "${warning.level == 'red' ? @colorError : @colorAccent}"
+            },
+            {
+              "type": "Text",
+              "style": "texto",
+              "text": "${warning.title}",
+              "spacing": "@gapMedium",
+              "fontSize": "@textBody",
+              "fontWeight": "800",
+              "maxLines": 1,
+              "shrink": 1,
+              "color": "${warning.level == 'red' ? @colorError : @colorAccent}"
+            },
+            {
+              "type": "Text",
+              "style": "textoSecundario",
+              "text": "${warning.timeLabel}",
+              "spacing": "@gapMedium",
+              "fontSize": "@textBody",
+              "maxLines": 1
+            }
+          ]
+        }
+      }
+    },
+    "Chip": {
+      "description": "Dato corto en una píldora (aire, polen, UV, sol, luna).",
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string"
+        }
+      ],
+      "item": {
+        "type": "Frame",
+        "backgroundColor": "@colorItem",
+        "borderRadius": "@radiusPill",
+        "paddingLeft": "@gapMedium",
+        "paddingRight": "@gapMedium",
+        "paddingTop": "@gapSmall",
+        "paddingBottom": "@gapSmall",
+        "item": {
+          "type": "Text",
+          "style": "texto",
+          "text": "${text}",
+          "fontSize": "@textSmall",
+          "maxLines": 1
+        }
+      }
     }
   }
 }
