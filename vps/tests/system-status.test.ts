@@ -4,7 +4,7 @@ import { VpsDashboard } from '../src/dashboard';
 import { loadConfig } from '../src/config';
 import { MockHouse } from '../src/services/home/mock-house';
 import type { SystemReader } from '../src/services/system/status';
-import { DEFAULT_LIMITS, parseSites, SystemStatus } from '../src/services/system/status';
+import { DEFAULT_LIMITS, memAvailable, parseSites, SystemStatus } from '../src/services/system/status';
 import { fakeFetch, testConfig } from './helpers';
 
 const reader = (overrides: Partial<SystemReader> = {}): SystemReader => ({
@@ -12,7 +12,7 @@ const reader = (overrides: Partial<SystemReader> = {}): SystemReader => ({
   loadAverage: () => 0.4,
   cpus: () => 4,
   totalMemory: () => 1000,
-  freeMemory: () => 600,
+  freeMemory: async () => 600,
   uptime: () => 12 * 86400 + 5,
   disk: async () => ({ total: 100, free: 59 }),
   ...overrides,
@@ -54,7 +54,7 @@ describe('estado del servidor', () => {
 
   it('avisa de web caída (5xx o sin respuesta), temperatura, disco y memoria', async () => {
     const status = await make(
-      reader({ cpuTemperature: async () => 81, disk: async () => ({ total: 100, free: 5 }), freeMemory: () => 50 }),
+      reader({ cpuTemperature: async () => 81, disk: async () => ({ total: 100, free: 5 }), freeMemory: async () => 50 }),
       statusFetch({ 'uno.ejemplo.test': 503, 'dos.ejemplo.test': 0 }),
     ).status();
     expect(status.state).toBe('warning');
@@ -90,5 +90,11 @@ describe('estado del servidor', () => {
 
     const without = new VpsDashboard(testConfig(), { house: new MockHouse() });
     expect('server' in (await without.getHome())).toBe(false);
+  });
+
+  it('usa MemAvailable de /proc/meminfo y no MemFree', () => {
+    const meminfo = 'MemTotal:        948000 kB\nMemFree:          40000 kB\nMemAvailable:    600000 kB\nCached:          500000 kB\n';
+    expect(memAvailable(meminfo)).toBe(600000 * 1024);
+    expect(memAvailable('MemTotal: 1 kB\n')).toBeUndefined();
   });
 });

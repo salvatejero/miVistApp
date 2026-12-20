@@ -36,9 +36,16 @@ export interface SystemReader {
   loadAverage(): number;
   cpus(): number;
   totalMemory(): number;
-  freeMemory(): number;
+  /** Memoria disponible en bytes. */
+  freeMemory(): Promise<number>;
   uptime(): number;
   disk(path: string): Promise<{ total: number; free: number }>;
+}
+
+/** Bytes de la línea `MemAvailable:` (kB) de /proc/meminfo; undefined si no está. */
+export function memAvailable(meminfo: string): number | undefined {
+  const kb = /^MemAvailable:\s+(\d+) kB/m.exec(meminfo)?.[1];
+  return kb === undefined ? undefined : Number(kb) * 1024;
 }
 
 export const nodeReader: SystemReader = {
@@ -53,7 +60,14 @@ export const nodeReader: SystemReader = {
   loadAverage: () => os.loadavg()[0]!,
   cpus: () => os.cpus().length || 1,
   totalMemory: os.totalmem,
-  freeMemory: os.freemem,
+  // os.freemem no descuenta la caché en todas las versiones: MemAvailable sí.
+  freeMemory: async () => {
+    try {
+      return memAvailable(await readFile('/proc/meminfo', 'utf8')) ?? os.freemem();
+    } catch {
+      return os.freemem();
+    }
+  },
   uptime: os.uptime,
   disk: async (path) => {
     const s = await statfs(path);
@@ -100,12 +114,13 @@ export class SystemStatus {
 
   async status(): Promise<ServerStatus> {
     const r = this.reader;
-    const [temperature, disk, up] = await Promise.all([
+    const [temperature, free, disk, up] = await Promise.all([
       r.cpuTemperature(),
+      r.freeMemory(),
       r.disk(this.diskPath).catch(() => undefined),
       Promise.all(this.sites.map((site) => siteUp(this.fetchFn, site.url))),
     ]);
-    const memory = Math.round((1 - r.freeMemory() / r.totalMemory()) * 100);
+    const memory = Math.round((1 - free / r.totalMemory()) * 100);
     const diskUsed = disk && Math.round((1 - disk.free / disk.total) * 100);
     const metrics = [
       ...(temperature === undefined ? [] : [`${Math.round(temperature)} °C`]),
