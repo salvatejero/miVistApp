@@ -328,6 +328,58 @@
           "maximum": 100
         }
       }
+    },
+    "serverStatus": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/section"
+        }
+      ],
+      "description": "Estado del servidor (Raspberry). Opcional en el contrato: un servidor viejo no lo envía.",
+      "properties": {
+        "status": true,
+        "message": true,
+        "notice": true,
+        "state": {
+          "enum": [
+            "ok",
+            "warning"
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metricsLabel": {
+          "type": "string"
+        },
+        "sitesLabel": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "state",
+          "headline",
+          "problems",
+          "metricsLabel"
+        ]
+      },
+      "unevaluatedProperties": false
     }
   }
 }

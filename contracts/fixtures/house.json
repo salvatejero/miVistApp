@@ -10,5 +10,13 @@
     { "id": "enchufe-2", "name": "Enchufe 2", "kind": "plug", "on": false, "stateLabel": "Apagado" },
     { "id": "persiana-salon", "name": "Persiana salón", "kind": "blind", "on": false, "stateLabel": "Cerrada" },
     { "id": "persiana-dormitorio", "name": "Persiana dormitorio", "kind": "blind", "on": false, "stateLabel": "Cerrada" }
-  ]
+  ],
+  "server": {
+    "status": "ok",
+    "state": "warning",
+    "headline": "Servidor: web ejemplo caída · 81 °C",
+    "problems": ["web ejemplo caída", "81 °C"],
+    "metricsLabel": "58 °C · Carga 12 % · Memoria 41 % · Disco 41 % · Encendido 12 d",
+    "sitesLabel": "Webs: 2 activas"
+  }
 }

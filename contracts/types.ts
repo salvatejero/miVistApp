@@ -72,6 +72,19 @@ export interface Device {
   stateLabel: string;
 }
 
+/** Estado de la Raspberry que sirve los datos. Opcional en Inicio y Casa: un servidor viejo no lo envía. */
+export type ServerStatus = Section<{
+  state: 'ok' | 'warning';
+  /** «Servidor correcto» o «Servidor: web X caída · 81 °C». */
+  headline: string;
+  /** Problemas en texto corto; vacío con `ok`. */
+  problems: string[];
+  /** «58 °C · Carga 12 % · Memoria 41 % · Disco 41 % · Encendido 12 d» */
+  metricsLabel: string;
+  /** «Webs: 2 activas»; ausente si no se vigila ninguna. */
+  sitesLabel?: string;
+}>;
+
 export interface HomeScreen {
   generatedAt: string;
   header: { dateLabel: string };
@@ -89,6 +102,8 @@ export interface HomeScreen {
   agenda: Section<{ today: AgendaDay; tomorrow: AgendaDay }>;
   house: Section<{ devices: Device[] }>;
   departureAlert: DepartureAlert | null;
+  /** Solo Inicio lo pinta, y únicamente con `state: 'warning'`. */
+  server?: ServerStatus;
 }
 
 export interface CalendarCell {
@@ -119,7 +134,7 @@ export interface WeatherDay {
 
 export type WeatherScreen = Section<{ city: string; days: WeatherDay[]; hourlyRain: RainForecast }>;
 
-export type HouseScreen = Section<{ summary: string; devices: Device[] }>;
+export type HouseScreen = Section<{ summary: string; devices: Device[]; server?: ServerStatus }>;
 
 /** Estufa de pellet (pantalla Chimenea). */
 export type StoveScreen = Section<{

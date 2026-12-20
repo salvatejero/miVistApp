@@ -106,6 +106,8 @@ export class CachedDashboardData implements DashboardData {
           : home.agenda,
       house: withNotice(home.house, notice),
       departureAlert: null,
+      // Un aviso del servidor de hace horas no sirve: sin conexión no se pinta.
+      server: undefined,
     };
   };
 

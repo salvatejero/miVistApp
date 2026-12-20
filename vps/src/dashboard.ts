@@ -6,6 +6,7 @@ import type {
   DepartureAlert,
   HomeScreen,
   HouseScreen,
+  ServerStatus as ServerSection,
   StoveMode,
   StoveScreen,
   WeatherScreen,
@@ -26,6 +27,7 @@ import { departureAlert, isPhysicalLocation, leaveTime } from './services/traffi
 import { alarmLabel, offTimerLabel } from './services/stove/edilkamin';
 
 import type { Edilkamin, StoveStatus } from './services/stove/edilkamin';
+import type { ServerStatus, SystemStatus } from './services/system/status';
 import type { Route, TomTom } from './services/traffic/tomtom';
 import { trafficLabel } from './services/traffic/tomtom';
 import type { Forecast, OpenMeteo } from './services/weather/open-meteo';
@@ -42,6 +44,7 @@ export interface Sources {
   calendar?: CalendarSource;
   house: HouseSource;
   stove?: Edilkamin;
+  system?: SystemStatus;
   now?: () => Date;
 }
 
@@ -93,6 +96,7 @@ export class VpsDashboard implements DashboardData {
   private readonly routes: LastGood<Route>;
   private readonly events: LastGood<CalendarEvent[]>;
   private readonly stoves: LastGood<StoveStatus>;
+  private readonly systems: LastGood<ServerStatus>;
   private readonly places = new Map<string, { lat: number; lon: number } | null>();
 
   constructor(
@@ -106,6 +110,7 @@ export class VpsDashboard implements DashboardData {
     this.routes = new LastGood(config.refresh.traffic * 60_000, clock);
     this.events = new LastGood(config.refresh.calendar * 60_000, clock);
     this.stoves = new LastGood(config.refresh.stove * 60_000, clock);
+    this.systems = new LastGood(config.refresh.status * 60_000, clock);
   }
 
   private notice(fetched: Fetched<unknown>): { notice?: string } {
@@ -121,11 +126,12 @@ export class VpsDashboard implements DashboardData {
 
   async getHome(): Promise<HomeScreen> {
     const today = this.today();
-    const [weather, commute, agenda, house] = await Promise.all([
+    const [weather, commute, agenda, house, server] = await Promise.all([
       this.homeWeather(),
       this.commute(today),
       this.agenda(today),
       this.houseDevices(),
+      this.serverStatus(),
     ]);
     return {
       generatedAt: this.now().toISOString(),
@@ -136,6 +142,7 @@ export class VpsDashboard implements DashboardData {
       agenda: agenda.section,
       house: house.status === 'ok' ? { ...house, devices: house.devices.slice(0, HOME_DEVICES) } : house,
       departureAlert: agenda.alert,
+      ...server,
     };
   }
 
@@ -181,8 +188,8 @@ export class VpsDashboard implements DashboardData {
   }
 
   async getHouse(): Promise<HouseScreen> {
-    const house = await this.houseDevices();
-    return house.status === 'ok' ? { ...house, summary: houseSummary(house.devices) } : house;
+    const [house, server] = await Promise.all([this.houseDevices(), this.serverStatus()]);
+    return house.status === 'ok' ? { ...house, summary: houseSummary(house.devices), ...server } : house;
   }
 
   toggleDevice(id: string): Promise<void> {
@@ -276,6 +283,19 @@ export class VpsDashboard implements DashboardData {
   private requireStove(): Edilkamin {
     if (!this.sources.stove) throw new Error('Chimenea sin configurar');
     return this.sources.stove;
+  }
+
+  /** `{ server }` para esparcir en la pantalla, o nada si no hay fuente. Nunca lanza. */
+  private async serverStatus(): Promise<{ server?: ServerSection }> {
+    const system = this.sources.system;
+    if (!system) return {};
+    try {
+      const fetched = await deadline(this.systems.get('system', () => system.status()), this.budgetMs);
+      return { server: { status: 'ok', ...fetched.value, ...this.notice(fetched) } };
+    } catch (error) {
+      logFailure('estado del servidor', error);
+      return { server: { status: 'error', message: 'Estado del servidor no disponible' } };
+    }
   }
 
   private async houseDevices(): Promise<Extract<HomeScreen['house'], { status: 'ok' }> | { status: 'error'; message: string }> {

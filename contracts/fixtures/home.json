@@ -115,5 +115,13 @@
       { "id": "persiana-salon", "name": "Persiana", "kind": "blind", "on": false, "stateLabel": "Cerrada" }
     ]
   },
-  "departureAlert": null
+  "departureAlert": null,
+  "server": {
+    "status": "ok",
+    "state": "ok",
+    "headline": "Servidor correcto",
+    "problems": [],
+    "metricsLabel": "58 °C · Carga 12 % · Memoria 41 % · Disco 41 % · Encendido 12 d",
+    "sitesLabel": "Webs: 2 activas"
+  }
 }

@@ -150,6 +150,26 @@
                   ]
                 },
                 {
+                  "type": "Frame",
+                  "when": "${home.server.status == 'ok' && home.server.state == 'warning'}",
+                  "spacing": "@gapMedium",
+                  "borderRadius": "@radiusPill",
+                  "backgroundColor": "@colorErrorBackground",
+                  "paddingLeft": "20dp",
+                  "paddingRight": "20dp",
+                  "paddingTop": "10dp",
+                  "paddingBottom": "10dp",
+                  "item": {
+                    "type": "Text",
+                    "style": "texto",
+                    "text": "${home.server.headline}",
+                    "fontSize": "@textBody",
+                    "fontWeight": "600",
+                    "color": "@colorError",
+                    "maxLines": 1
+                  }
+                },
+                {
                   "type": "Container",
                   "direction": "row",
                   "grow": 1,

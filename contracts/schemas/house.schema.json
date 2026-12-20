@@ -22,6 +22,9 @@
         "$ref": "common.schema.json#/$defs/device"
       },
       "maxItems": 12
+    },
+    "server": {
+      "$ref": "common.schema.json#/$defs/serverStatus"
     }
   },
   "if": {

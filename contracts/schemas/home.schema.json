@@ -210,6 +210,9 @@
           "$ref": "common.schema.json#/$defs/departureAlert"
         }
       ]
+    },
+    "server": {
+      "$ref": "common.schema.json#/$defs/serverStatus"
     }
   }
 }
