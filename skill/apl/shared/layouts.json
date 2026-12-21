@@ -2,7 +2,7 @@
   "description": "Componentes compartidos de Mi VistApp. Los datos llegan como parámetros con la forma de contracts/.",
   "layouts": {
     "MenuLateral": {
-      "description": "Menú lateral. `current` es la pantalla activa. Casa está oculta hasta tener Home Assistant (#2).",
+      "description": "Menú lateral. `current` es la pantalla activa. Casa solo muestra el servidor hasta tener Home Assistant (#2).",
       "parameters": [
         {
           "name": "current",
@@ -44,6 +44,14 @@
               "screen": "tiempo",
               "label": "Tiempo",
               "icon": "iconTiempo",
+              "current": "${current}",
+              "spacing": "@menuGap"
+            },
+            {
+              "type": "BotonMenu",
+              "screen": "casa",
+              "label": "Casa",
+              "icon": "iconCasa",
               "current": "${current}",
               "spacing": "@menuGap"
             },
